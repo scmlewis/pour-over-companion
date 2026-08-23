@@ -2,6 +2,12 @@
 
 A bilingual (Traditional Chinese / English) Progressive Web App for specialty coffee enthusiasts. Guides you through the entire pour-over brewing workflow — from bean selection to taste evaluation.
 
+---
+
+## Why this exists
+
+Good pour-over is reproducible, but most brewing apps just run a timer. This one guides the brew and then scores the taste against a small heuristic engine, so you learn what actually changed the cup.
+
 ## Features
 
 - **Brew Methods** — V60, Chemex, AeroPress, Kalita Wave, Origami with curated recipes
@@ -60,3 +66,8 @@ src/
 ## License
 
 MIT
+
+**▶ Live demo:** https://pour-over-companion.pages.dev/
+---
+
+If this saved you time or gave you an idea, a ⭐ on the repo is appreciated — it helps others find it.
