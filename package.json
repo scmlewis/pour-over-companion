@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "deploy": "npm run build && wrangler pages deploy ./dist --project-name=pour-over-companion"
+    "deploy": "npm run build && wrangler pages deploy ./dist --project-name=pour-over-companion",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "lucide-react": "^0.546.0",
@@ -29,6 +31,7 @@
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.3",
+    "vitest": "^4.1.11",
     "wrangler": "^3.114.5"
   }
 }
