@@ -20,8 +20,10 @@ const BASE = 'http://localhost:3000';
 
 async function clickByText(re) {
   const el = page.getByRole('button', { name: re }).first();
-  await el.waitFor({ state: 'visible', timeout: 8000 });
-  await el.click();
+  await el.waitFor({ state: 'attached', timeout: 8000 });
+  await el.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await el.click({ force: true });
 }
 
 async function screenshot(name) {
@@ -30,9 +32,19 @@ async function screenshot(name) {
   console.log(`saved ${name}.png`);
 }
 
+async function dismissOnboarding() {
+  const skipBtn = page.getByRole('button', { name: /略過|Skip/i });
+  if (await skipBtn.isVisible().catch(() => false)) {
+    await skipBtn.click();
+    await page.waitForTimeout(500);
+  }
+}
+
 // 1. Home screen
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
+await dismissOnboarding();
+await page.waitForTimeout(500);
 await screenshot('01-home');
 
 // 2. Bean Cellar
@@ -43,18 +55,25 @@ await screenshot('02-bean-cellar');
 // 3. Method Selector (go back home first, then browse methods)
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
+await dismissOnboarding();
+await page.waitForTimeout(300);
 await clickByText(/揀沖煮方法|Select Brew Method/i);
 await page.waitForTimeout(1000);
 await screenshot('03-method-selector');
 
-// 4. Recipe Detail (click first recipe)
-const recipeCard = page.locator('[class*="cursor-pointer"]').first();
+// 4. Recipe Detail (select first recipe, then click Continue)
+const recipeCard = page.locator('.cursor-pointer').first();
 await recipeCard.waitFor({ state: 'visible', timeout: 5000 });
 await recipeCard.click();
+await page.waitForTimeout(500);
+// Click Continue button to navigate to recipe detail
+await clickByText(/繼續|Continue/i);
 await page.waitForTimeout(1000);
 await screenshot('04-recipe-detail');
 
-// 5. Prep Checklist (use recipe -> prep)
+// 5. Prep Checklist (scroll down and click Proceed to Prep)
+await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+await page.waitForTimeout(300);
 await clickByText(/進入沖煮準備|Proceed to Prep/i);
 await page.waitForTimeout(800);
 await clickByText(/全部完成|Check All/i);
@@ -69,6 +88,8 @@ await screenshot('06-brew-timer');
 // 7. Barista Lab
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
+await dismissOnboarding();
+await page.waitForTimeout(300);
 await clickByText(/咖啡萃取實驗室|Barista Lab/i);
 await page.waitForTimeout(1000);
 await screenshot('07-barista-lab');
@@ -76,6 +97,8 @@ await screenshot('07-barista-lab');
 // 8. History (empty state — no direct button; navigate via React state)
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
+await dismissOnboarding();
+await page.waitForTimeout(300);
 await page.evaluate(() => {
   const root = document.getElementById('root');
   if (!root) return;
