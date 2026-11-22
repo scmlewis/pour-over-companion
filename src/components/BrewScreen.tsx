@@ -132,6 +132,7 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
   const [isRunning, setIsRunning] = useState<boolean>(true);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showFlowChart, setShowFlowChart] = useState<boolean>(true);
+  const [progressReady, setProgressReady] = useState<boolean>(false);
 
 
   const timerRef = useRef<number | null>(null);
@@ -186,9 +187,11 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
     };
   }, [isRunning]);
 
-  // Persist brew progress so user can resume if they close the app mid-brew
+  // Persist brew progress so user can resume if they close the app mid-brew.
+  // Saving is gated on progressReady so the zeroed mount-time state can't
+  // overwrite the saved progress before the restore read has completed.
   useEffect(() => {
-    if (isRunning) {
+    if (isRunning && progressReady) {
       const progress: BrewProgress = {
         recipeId: recipe.id,
         currentStepIndex,
@@ -202,17 +205,27 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
       };
       saveBrewProgress(progress);
     }
-  }, [currentStepIndex, elapsedTotalSec, stepElapsedSec, isRunning]);
+  }, [currentStepIndex, elapsedTotalSec, stepElapsedSec, isRunning, progressReady]);
 
   // Restore saved progress on mount if the same recipe
   useEffect(() => {
-    getBrewProgress().then((saved) => {
-      if (saved && saved.recipeId === recipe.id) {
-        setCurrentStepIndex(saved.currentStepIndex);
-        setElapsedTotalSec(saved.elapsedTotalSec);
-        setStepElapsedSec(saved.stepElapsedSec);
-      }
-    });
+    let cancelled = false;
+    getBrewProgress()
+      .then((saved) => {
+        if (cancelled) return;
+        if (saved && saved.recipeId === recipe.id) {
+          setCurrentStepIndex(saved.currentStepIndex);
+          setElapsedTotalSec(saved.elapsedTotalSec);
+          setStepElapsedSec(saved.stepElapsedSec);
+        }
+        setProgressReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) setProgressReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [recipe.id]);
 
   const goToNextStep = () => {

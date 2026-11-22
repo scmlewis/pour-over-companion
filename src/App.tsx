@@ -35,6 +35,7 @@ export default function App() {
     ratio: string;
     totalWater: number;
     grind: string;
+    temp: number;
     scaledSteps: RecipeStep[];
     advanceMode: 'auto' | 'manual';
   }>({
@@ -42,6 +43,7 @@ export default function App() {
     ratio: '1:15.5',
     totalWater: 280,
     grind: '中幼研磨',
+    temp: (defaultRecipesData[0] as Recipe).temp,
     scaledSteps: (defaultRecipesData[0] as Recipe).steps,
     advanceMode: 'manual',
   });
@@ -107,6 +109,7 @@ export default function App() {
       ratio,
       totalWater,
       grind,
+      temp,
       scaledSteps: recipe.steps,
       advanceMode: 'manual',
     });
