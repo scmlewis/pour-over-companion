@@ -6,6 +6,7 @@ import sampleBeans from '../data/sampleBeans.json';
 import defaultRecipesData from '../data/recipes.json';
 import { ASSETS } from '../assets';
 import { CustomBeanModal } from './CustomBeanModal';
+import { FreshnessArc, getBeanVisualTheme } from './FreshnessArc';
 import { useLanguage } from '../utils/i18n';
 import { toggleFavorite, getFavoriteIds } from '../utils/db';
 
@@ -160,6 +161,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   };
 
+  const hour = new Date().getHours();
+  const ritualGreeting =
+    hour >= 5 && hour < 12
+      ? language === 'zh' ? '早安 · 今日第一杯手沖' : 'GOOD MORNING · FIRST POUR'
+      : hour >= 12 && hour < 18
+      ? language === 'zh' ? '午後 · 慢萃片刻' : 'AFTERNOON · SLOW PAUSE'
+      : language === 'zh' ? '夜色 · 靜享咖啡時光' : 'EVENING · CALM RITUAL';
+
   return (
     <motion.div
       variants={containerVariants}
@@ -170,6 +179,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* 1. Header */}
       <motion.div variants={sectionVariants} className="flex items-center justify-between">
         <div>
+          <div className="text-[10px] font-mono tracking-[0.16em] uppercase text-amber-400/75 font-bold mb-0.5">
+            {ritualGreeting}
+          </div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
             {t('app.title')}
           </h1>
@@ -546,7 +558,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           </motion.div>
 
-          {/* Bean Cards */}
+          {/* Bean Cards — Collectible Roastery Tasting Cards */}
           {allBeans.map((bean, idx) => {
             const isCustom = !!bean.isCustom;
             const beanTitle = language === 'zh' ? bean.name : (bean.nameEn || bean.name);
@@ -554,6 +566,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             const roastName = language === 'zh' ? bean.roastLevel : (bean.roastLevelEn || bean.roastLevel.split(' ')[0]);
             const processName = language === 'zh' ? bean.process : (bean.processEn || bean.process.split(' ')[0]);
             const flavorTags = language === 'zh' ? bean.flavorNotes : (bean.flavorNotesEn || bean.flavorNotes);
+            const theme = getBeanVisualTheme(bean);
 
             return (
               <motion.div
@@ -562,12 +575,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 whileHover={{ y: -4, scale: 1.015 }}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => onSelectBeanDirectly && onSelectBeanDirectly(bean)}
-                className="flex-shrink-0 w-52 p-4 rounded-[calc(1.5rem+4px)] bg-[#0f0e0c] hover:bg-[#141311] border border-white/[0.04] hover:border-amber-500/30 cursor-pointer transition-all duration-500 snap-start relative group"
+                className="flex-shrink-0 w-56 p-4 rounded-[calc(1.5rem+4px)] bg-[#0f0e0c] hover:bg-[#141311] border border-white/[0.05] hover:border-amber-500/35 cursor-pointer transition-all duration-500 snap-start relative overflow-hidden group"
                 style={{
                   transitionTimingFunction: 'var(--ease-spring)',
+                  backgroundImage: theme.glowStyle,
                   boxShadow: '0 2px 8px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.03)',
                 }}
               >
+                {/* Roastery top color accent bar */}
+                <div
+                  className="absolute top-0 left-4 right-4 h-[2px] rounded-full opacity-75"
+                  style={{ backgroundColor: theme.accentHex }}
+                />
+
                 <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider mb-2">
                   <div className="flex items-center gap-1 text-amber-400 truncate max-w-[130px]">
                     <span className="truncate">{processName}</span>
@@ -578,13 +598,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); setEditingBean(bean); setShowBeanModal(true); }}
+                      aria-label={language === 'zh' ? '編輯咖啡豆' : 'Edit bean'}
                       className="p-1 rounded-md text-amber-400/60 hover:text-white hover:bg-white/10 transition-all duration-300"
                     >
                       <Edit2 className="w-3 h-3" />
                     </button>
                   ) : (
-                    <span className="text-[9px] font-mono text-[#f0eeeb]/30 font-semibold px-1.5 py-0.5 rounded bg-white/[0.03]">
-                      {language === 'zh' ? '莊園' : 'Estate'}
+                    <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${theme.badgeClass}`}>
+                      {language === 'zh' ? theme.stampLabelZh : theme.stampLabelEn}
                     </span>
                   )}
                 </div>
@@ -593,17 +614,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   {beanTitle}
                 </div>
 
-                <div className="text-[10px] text-[#f0eeeb]/40 font-medium truncate mt-0.5">
+                <div className="text-[10px] text-[#f0eeeb]/45 font-medium truncate mt-0.5">
                   {beanOrigin}
                 </div>
 
-                <div className="flex flex-wrap gap-1 pt-1.5">
+                <div className="flex flex-wrap gap-1 pt-2">
                   {flavorTags.slice(0, 2).map((note, nIdx) => (
-                    <span key={nIdx} className="text-[9px] px-1.5 py-0.5 rounded-lg bg-white/[0.03] text-amber-300/80 border border-white/[0.04] font-medium truncate max-w-[90px]">
+                    <span key={nIdx} className="text-[9px] px-1.5 py-0.5 rounded-lg bg-white/[0.04] text-[#f0eeeb]/80 border border-white/[0.05] font-medium truncate max-w-[95px]">
                       {note}
                     </span>
                   ))}
                 </div>
+
+                {bean.roastDate && (
+                  <div className="mt-2 pt-1.5 border-t border-white/[0.04]">
+                    <FreshnessArc roastDate={bean.roastDate} compact />
+                  </div>
+                )}
               </motion.div>
             );
           })}

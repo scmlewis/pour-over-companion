@@ -7,6 +7,7 @@ import { triggerHaptic } from '../utils/haptics';
 import { requestWakeLock, releaseWakeLock } from '../utils/wakeLock';
 import { saveBrewProgress, getBrewProgress, clearBrewProgress, BrewProgress } from '../utils/db';
 import { BrewFlowChart } from './BrewFlowChart';
+import { IllustratedDripper } from './IllustratedDripper';
 import { useLanguage } from '../utils/i18n';
 
 interface BrewScreenProps {
@@ -131,7 +132,7 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
   const [stepElapsedSec, setStepElapsedSec] = useState<number>(0);
   const [isRunning, setIsRunning] = useState<boolean>(true);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
-  const [showFlowChart, setShowFlowChart] = useState<boolean>(true);
+  const [showFlowChart, setShowFlowChart] = useState<boolean>(false);
   const [progressReady, setProgressReady] = useState<boolean>(false);
 
 
@@ -317,6 +318,9 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
     : 0;
   const currentTargetWeight = currentStep.targetWeight || totalWater;
   const currentWaterToAdd = Math.max(0, currentTargetWeight - previousStepTargetWeight);
+  const stepPourRatio = pourTargetSec > 0 ? Math.min(1, stepElapsedSec / pourTargetSec) : 1;
+  const liveEstimatedWeight = previousStepTargetWeight + currentWaterToAdd * stepPourRatio;
+  const serverFillProgress = totalWater > 0 ? Math.min(1, liveEstimatedWeight / totalWater) : 0;
 
   return (
     <motion.div
@@ -493,15 +497,17 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
           </div>
         </motion.div>
 
-        {/* Technique — Active guidance, shown above telemetry */}
+        {/* Live Illustrated Dripper & Pour Pattern Guide */}
         <motion.div variants={telemetryVariants}>
-          <div className="py-2.5 px-3 rounded-xl bg-[#0f0e0c] border border-white/[0.04] flex items-start gap-2 text-xs text-[#f0eeeb]/50 font-medium">
-            <Activity className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <span className="shrink-0 text-[#f0eeeb]/70 font-semibold">{t('brew.technique')}</span>
-              <span className="text-[#f0eeeb]/60 ml-1.5">{language === 'zh' ? (currentStep.pourStyle || '輕柔同心圓注水') : (currentStep.pourStyleEn || 'Gentle concentric pour')}</span>
-            </div>
-          </div>
+          <IllustratedDripper
+            method={recipe.method}
+            stepType={currentStep.type}
+            pourStyle={language === 'zh' ? (currentStep.pourStyle || '輕柔同心圓注水') : (currentStep.pourStyleEn || 'Gentle concentric pour')}
+            isRunning={isRunning}
+            isPouring={isPouring}
+            isWaiting={isWaiting}
+            fillProgress={serverFillProgress}
+          />
         </motion.div>
 
         {/* Flow Rate Telemetry — Collapsed by default, reference data */}

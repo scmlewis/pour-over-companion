@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Recipe, BrewLogEntry, BeanInfo } from '../types';
-import { Star, Check, Compass } from 'lucide-react';
+import { Star, Check, Compass, Image as ImageIcon } from 'lucide-react';
 import { saveBrewLog } from '../utils/db';
 import { useLanguage } from '../utils/i18n';
+import { BrewPostcardModal } from './BrewPostcardModal';
 
 interface FinishScreenProps {
   recipe: Recipe;
@@ -24,6 +25,7 @@ export const FinishScreen: React.FC<FinishScreenProps> = ({
   const [actualWeight, setActualWeight] = useState<number>(totalWater);
   const [notes, setNotes] = useState<string>('');
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [showPostcard, setShowPostcard] = useState<boolean>(false);
 
   const deviation = actualWeight - totalWater;
 
@@ -172,15 +174,47 @@ export const FinishScreen: React.FC<FinishScreenProps> = ({
           </span>
         </button>
 
-        <button
-          onClick={() => handleSave(false)}
-          disabled={isSaving}
-          className="w-full py-3.5 rounded-full bg-[#141311] hover:bg-[#1a1816] border border-white/[0.04] text-[#f0eeeb]/60 font-bold text-xs active:scale-[0.98] transition-all duration-500"
-          style={{ transitionTimingFunction: 'var(--ease-spring)' }}
-        >
-          {t('finish.saveToHistory')}
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setShowPostcard(true)}
+            className="py-3.5 px-3 rounded-full bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 text-amber-300 font-bold text-xs active:scale-[0.98] transition-all duration-500 flex items-center justify-center gap-1.5"
+            style={{ transitionTimingFunction: 'var(--ease-spring)' }}
+          >
+            <ImageIcon className="w-3.5 h-3.5" />
+            <span>{language === 'zh' ? '手沖明信片' : 'Brew Postcard'}</span>
+          </button>
+
+          <button
+            onClick={() => handleSave(false)}
+            disabled={isSaving}
+            className="py-3.5 px-3 rounded-full bg-[#141311] hover:bg-[#1a1816] border border-white/[0.04] text-[#f0eeeb]/70 font-bold text-xs active:scale-[0.98] transition-all duration-500"
+            style={{ transitionTimingFunction: 'var(--ease-spring)' }}
+          >
+            {t('finish.saveToHistory')}
+          </button>
+        </div>
       </div>
+
+      {showPostcard && (
+        <BrewPostcardModal
+          data={{
+            recipeName: language === 'zh' ? recipe.name : (recipe.nameEn || recipe.name),
+            method: recipe.method,
+            beanName: beanInfo ? (language === 'zh' ? beanInfo.name : (beanInfo.nameEn || beanInfo.name)) : undefined,
+            beanOrigin: beanInfo ? (language === 'zh' ? beanInfo.origin : (beanInfo.originEn || beanInfo.origin)) : undefined,
+            flavorNotes: beanInfo ? (language === 'zh' ? beanInfo.flavorNotes : (beanInfo.flavorNotesEn || beanInfo.flavorNotes)) : undefined,
+            dose,
+            water: actualWeight,
+            ratio,
+            temp: recipe.temp,
+            durationSec,
+            rating,
+            notes: notes.trim() || undefined,
+          }}
+          onClose={() => setShowPostcard(false)}
+        />
+      )}
     </div>
   );
 };
