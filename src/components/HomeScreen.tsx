@@ -19,7 +19,7 @@ interface HomeScreenProps {
   onBrowseMethods: () => void;
   onViewHistory: () => void;
   onOpenLab?: () => void;
-  onStartBrew: () => void;
+  onStartBrew: (recipe?: Recipe) => void;
   onCreateRecipe?: () => void;
   onSelectBeanDirectly?: (bean: BeanInfo) => void;
   onRefreshBeans?: () => void;
@@ -176,6 +176,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            onClick={onViewHistory}
+            aria-label={t('app.history')}
+            title={t('app.history')}
+            className="h-8 px-2.5 rounded-full bg-[#141311] border border-white/[0.06] text-[#f0eeeb]/60 hover:text-amber-400 hover:border-amber-500/30 active:scale-95 transition-all duration-500 flex items-center gap-1.5 text-[11px] font-bold"
+            style={{ transitionTimingFunction: 'var(--ease-spring)' }}
+          >
+            <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+            <span>{t('app.history')}</span>
+            {logs.length > 0 && (
+              <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-300">
+                {logs.length}
+              </span>
+            )}
+          </button>
+
           <div className="flex items-center p-0.5 rounded-full bg-[#141311] border border-white/[0.06]">
             <button
               onClick={() => setLanguage('zh')}
@@ -326,10 +342,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                       {/* CTA Button — Button-in-Button pattern */}
                       <button
-                        onClick={() => {
-                          if (onSelectRecipe) onSelectRecipe(recipe);
-                          onStartBrew();
-                        }}
+                        onClick={() => onStartBrew(recipe)}
                         className="btn-primary"
                       >
                         <span>{t('home.quickStart')}</span>
@@ -389,7 +402,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <motion.button
           whileHover={{ y: -3 }}
           whileTap={{ scale: 0.97 }}
-          onClick={onStartBrew}
+          onClick={() => onStartBrew(selectedRecipe)}
           className="bezel-card text-left group"
           style={{ transitionTimingFunction: 'var(--ease-spring)' }}
         >

@@ -9,9 +9,14 @@ const STORE_FAVORITES = 'favorite_recipes';
 const STORE_BREW_PROGRESS = 'brew_progress';
 const LOCAL_STORAGE_KEY_PROGRESS = 'hand_drip_brew_progress';
 
+let dbPromise: Promise<IDBDatabase> | null = null;
+
 function openDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise;
+
+  dbPromise = new Promise((resolve, reject) => {
     if (typeof window === 'undefined' || !window.indexedDB) {
+      dbPromise = null;
       reject(new Error('IndexedDB not supported'));
       return;
     }
@@ -41,9 +46,24 @@ function openDB(): Promise<IDBDatabase> {
       }
     };
 
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      db.onclose = () => {
+        dbPromise = null;
+      };
+      resolve(db);
+    };
+    request.onerror = () => {
+      dbPromise = null;
+      reject(request.error);
+    };
   });
+
+  return dbPromise;
 }
 
 // LocalStorage fallback in case IndexedDB is restricted in sandboxed iframe
@@ -103,16 +123,16 @@ export async function saveBrewLog(entry: BrewLogEntry): Promise<void> {
       request.onerror = () => reject(request.error);
     });
   } catch {
-    // fallback
-    const logs = getLocalStorageLogs();
-    const existingIdx = logs.findIndex(l => l.id === entry.id);
-    if (existingIdx >= 0) {
-      logs[existingIdx] = entry;
-    } else {
-      logs.unshift(entry);
-    }
-    saveLocalStorageLogs(logs);
+    // fallback handled below
   }
+  const logs = getLocalStorageLogs();
+  const existingIdx = logs.findIndex(l => l.id === entry.id);
+  if (existingIdx >= 0) {
+    logs[existingIdx] = entry;
+  } else {
+    logs.unshift(entry);
+  }
+  saveLocalStorageLogs(logs);
 }
 
 export async function updateBrewLog(entry: BrewLogEntry): Promise<void> {
@@ -304,7 +324,7 @@ export async function deleteCustomBean(id: string): Promise<void> {
 /**
  * Export logs as CSV file download
  */
-export function exportToCSV(logs: BrewLogEntry[]) {
+export function buildLogsCSV(logs: BrewLogEntry[]): string {
   const headers = [
     'Timestamp',
     'Method',
@@ -325,7 +345,11 @@ export function exportToCSV(logs: BrewLogEntry[]) {
 
   const escapeCSV = (val: string | number | null | undefined) => {
     if (val === null || val === undefined) return '""';
-    const str = String(val).replace(/"/g, '""');
+    let str = String(val);
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
+    str = str.replace(/"/g, '""');
     return `"${str}"`;
   };
 
@@ -347,11 +371,16 @@ export function exportToCSV(logs: BrewLogEntry[]) {
     escapeCSV(entry.notes ?? '')
   ]);
 
-  const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  return '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+}
+
+export function exportToCSV(logs: BrewLogEntry[]) {
+  const csvContent = buildLogsCSV(logs);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const downloadAnchor = document.createElement('a');
   const dateStr = new Date().toISOString().split('T')[0];
+  downloadAnchor.href = url;
   downloadAnchor.setAttribute('download', `coffee-brew-log-${dateStr}.csv`);
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();

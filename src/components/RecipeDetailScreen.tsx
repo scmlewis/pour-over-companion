@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MessageCircle, RefreshCw, Sparkles, Droplets, Coffee, Info, Lightbulb, ChevronDown, CheckCircle2, AlertCircle } from 'lucide-react';
 import { recipeInsights, defaultInsight } from '../data/recipeInsights';
-import { Recipe, BeanInfo } from '../types';
+import { Recipe, BeanInfo, AppliedAdjustment } from '../types';
 import { useLanguage } from '../utils/i18n';
 import { grindSizes } from '../data/grindSizes';
 import { ScreenHeader } from './ScreenHeader';
@@ -9,6 +9,7 @@ import { ScreenHeader } from './ScreenHeader';
 interface RecipeDetailScreenProps {
   recipe: Recipe;
   beanInfo?: BeanInfo | null;
+  appliedAdjustment?: AppliedAdjustment | null;
   onBack: () => void;
   onChooseOtherMethod: () => void;
   onUseRecipe: (overrides?: { dose: number; ratio: string; totalWater: number }) => void;
@@ -18,6 +19,7 @@ interface RecipeDetailScreenProps {
 export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
   recipe,
   beanInfo,
+  appliedAdjustment,
   onBack,
   onChooseOtherMethod,
   onUseRecipe,
@@ -35,6 +37,11 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
   const [selectedRatio, setSelectedRatio] = useState<string>(recipe.ratio);
   const [dose, setDose] = useState<number>(recipe.dose);
   const [showInsights, setShowInsights] = useState(false);
+
+  useEffect(() => {
+    setSelectedRatio(recipe.ratio);
+    setDose(recipe.dose);
+  }, [recipe.id, recipe.ratio, recipe.dose]);
 
   const insight = recipeInsights[recipe.id] || defaultInsight;
 
@@ -77,6 +84,14 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
             <div className="mt-2 inline-flex items-center gap-1.5 text-xs text-amber-300 bg-amber-500/8 px-3 py-1 rounded-full border border-amber-500/15 font-medium">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
               <span>{beanInfo.name} ({beanInfo.roastLevel.split(' ')[0]})</span>
+            </div>
+          )}
+          {appliedAdjustment && (
+            <div className="mt-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 space-y-1">
+              <div className="font-mono text-[10px] font-bold text-amber-400 uppercase tracking-wider">
+                {language === 'zh' ? '已套用調校建議' : 'DIAL-IN ADJUSTMENT APPLIED'}
+              </div>
+              <p className="leading-relaxed text-[#f0eeeb]/80">{appliedAdjustment.textSummary}</p>
             </div>
           )}
         </div>
@@ -165,7 +180,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
               </div>
               <div className="flex items-center justify-between">
                 <div className="text-base font-extrabold text-white font-sans truncate">
-                  {language === 'zh' ? recipe.grind : (recipe.grindEn || recipe.grind)}
+                  {language === 'zh' ? recipe.grind : (grindSizes[recipe.grind]?.labelEn || recipe.grindEn || recipe.grind)}
                 </div>
                 <div className="w-10 h-10 relative flex items-center justify-center">
                   <svg viewBox="0 0 40 40" className="w-full h-full">
@@ -180,24 +195,10 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
                   </svg>
                 </div>
               </div>
-          </div>
-        </div>
-
-        {grindSizes[recipe.grind] && (
-          <div className="mt-2 p-3 rounded-2xl bg-amber-500/5 border border-amber-500/10">
-            <div className="flex items-center gap-2 mb-1">
-              <Info className="w-3.5 h-3.5 text-amber-400" />
-              <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-wider">
-                {language === 'zh' ? '研磨度參考' : 'Grind Reference'}
-              </span>
             </div>
-            <p className="text-xs text-[#f0eeeb]/60">
-              {language === 'zh' ? grindSizes[recipe.grind].description : grindSizes[recipe.grind].descriptionEn}
-            </p>
           </div>
-        )}
 
-        {/* Pour Stages */}
+          {/* Pour Stages */}
           <div className="bezel-card group">
             <div className="p-4 space-y-2">
               <div className="flex items-center justify-between text-xs text-[#f0eeeb]/40">
@@ -245,6 +246,20 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
             </div>
           </div>
         </div>
+
+        {grindSizes[recipe.grind] && (
+          <div className="mb-4 p-3 rounded-2xl bg-amber-500/5 border border-amber-500/10">
+            <div className="flex items-center gap-2 mb-1">
+              <Info className="w-3.5 h-3.5 text-amber-400" />
+              <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-wider">
+                {language === 'zh' ? '研磨度參考' : 'Grind Reference'}
+              </span>
+            </div>
+            <p className="text-xs text-[#f0eeeb]/60">
+              {language === 'zh' ? grindSizes[recipe.grind].description : grindSizes[recipe.grind].descriptionEn}
+            </p>
+          </div>
+        )}
 
         {/* Extraction Insight Card — Double-Bezel */}
         <div className="bezel-card mb-4">

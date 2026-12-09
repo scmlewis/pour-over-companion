@@ -9,6 +9,7 @@ import {
   saveCustomBean,
   deleteCustomBean,
 } from './utils/db';
+import { scaleRecipeSteps, translateGrindOffset } from './utils/recipeScaling';
 import { HomeScreen } from './components/HomeScreen';
 import { BeanCellarScreen } from './components/BeanCellarScreen';
 import { BaristaLabScreen } from './components/BaristaLabScreen';
@@ -98,25 +99,28 @@ export default function App() {
     totalWater: number;
     grind: string;
     temp: number;
+    bloomSecOffset: number;
   }>) => {
     const dose = overrides?.dose ?? recipe.dose;
     const ratio = overrides?.ratio ?? recipe.ratio;
     const totalWater = overrides?.totalWater ?? recipe.water;
     const grind = overrides?.grind ?? recipe.grind;
     const temp = overrides?.temp ?? recipe.temp;
+    const bloomSecOffset = overrides?.bloomSecOffset ?? 0;
     setBrewConfig({
       dose,
       ratio,
       totalWater,
       grind,
       temp,
-      scaledSteps: recipe.steps,
+      scaledSteps: scaleRecipeSteps(recipe.steps, recipe.water, totalWater, bloomSecOffset),
       advanceMode: 'manual',
     });
   };
 
   const handleBeanIdentified = (bean: BeanInfo) => {
     setScannedBean(bean);
+    setAppliedAdjustment(null);
     const recommended = allRecipes.find(r => r.id === bean.recommendedRecipeId) || allRecipes[0];
     setSelectedRecipe(recommended);
     updateBrewConfigForRecipe(recommended);
@@ -139,6 +143,7 @@ export default function App() {
 
   const handleBrewWithBean = (bean: BeanInfo) => {
     setScannedBean(bean);
+    setAppliedAdjustment(null);
     const targetRecipe = allRecipes.find(r => r.id === bean.recommendedRecipeId) || allRecipes[0];
     setSelectedRecipe(targetRecipe);
     updateBrewConfigForRecipe(targetRecipe);
@@ -146,24 +151,34 @@ export default function App() {
   };
 
   const handleSelectRecipe = (recipe: Recipe) => {
+    setAppliedAdjustment(null);
     setSelectedRecipe(recipe);
     updateBrewConfigForRecipe(recipe);
   };
 
   const handleContinueToDetail = (recipe: Recipe) => {
+    setAppliedAdjustment(null);
     setSelectedRecipe(recipe);
     updateBrewConfigForRecipe(recipe);
     setCurrentView('recipe-detail');
   };
 
-  const handleDirectStartBrew = () => {
-    updateBrewConfigForRecipe(selectedRecipe);
+  const handleDirectStartBrew = (recipe?: Recipe) => {
+    const target = recipe || selectedRecipe;
+    setAppliedAdjustment(null);
+    setSelectedRecipe(target);
+    updateBrewConfigForRecipe(target);
     setCurrentView('prep');
   };
 
   const handleUseRecipe = (overrides?: { dose: number; ratio: string; totalWater: number }) => {
     if (overrides) {
-      updateBrewConfigForRecipe(selectedRecipe, overrides);
+      updateBrewConfigForRecipe(selectedRecipe, {
+        ...overrides,
+        grind: brewConfig.grind,
+        temp: brewConfig.temp,
+        bloomSecOffset: appliedAdjustment?.bloomSecOffset ?? 0,
+      });
     }
     setCurrentView('prep');
   };
@@ -199,29 +214,28 @@ export default function App() {
     // Apply the dial-in suggestion to the next brew's parameters so the
     // "Apply & Prep Next Brew" action actually changes what gets brewed.
     const overrides: Parameters<typeof updateBrewConfigForRecipe>[1] = {};
-    if (adjustment.doseOffset != null) overrides.dose = Math.max(5, (targetRecipe.dose + adjustment.doseOffset));
-    if (adjustment.waterOffset != null) overrides.totalWater = Math.max(50, (targetRecipe.water + adjustment.waterOffset));
+    if (adjustment.doseOffset != null) overrides.dose = Math.max(5, targetRecipe.dose + adjustment.doseOffset);
+    if (adjustment.ratio) {
+      overrides.ratio = adjustment.ratio;
+      const mult = parseFloat(adjustment.ratio.replace('1:', ''));
+      if (!Number.isNaN(mult) && mult > 0) {
+        overrides.totalWater = Math.round((overrides.dose ?? targetRecipe.dose) * mult);
+      }
+    }
+    if (adjustment.waterOffset != null) {
+      overrides.totalWater = Math.max(50, (overrides.totalWater ?? targetRecipe.water) + adjustment.waterOffset);
+    }
     if (adjustment.tempOffset != null) overrides.temp = targetRecipe.temp + adjustment.tempOffset;
-    if (adjustment.ratio) overrides.ratio = adjustment.ratio;
     if (adjustment.grindOffset != null) {
       overrides.grind = translateGrindOffset(targetRecipe.grind, adjustment.grindOffset);
+    }
+    if (adjustment.bloomSecOffset != null) {
+      overrides.bloomSecOffset = adjustment.bloomSecOffset;
     }
     updateBrewConfigForRecipe(targetRecipe, overrides);
     setAppliedAdjustment(adjustment);
     setEditingLog(null);
     setCurrentView('recipe-detail');
-  };
-
-  // Map a relative grind-step offset (-1 finer, +1 coarser) onto the recipe's
-  // existing grind label using the canonical ladder order.
-  const GRIND_LADDER = [
-    '細研磨', '中幼研磨', '中研磨', '中粗研磨', '粗研磨',
-  ];
-  const translateGrindOffset = (grind: string, offset: number): string => {
-    const idx = GRIND_LADDER.indexOf(grind);
-    if (idx === -1) return grind; // unknown label — leave unchanged
-    const next = Math.min(GRIND_LADDER.length - 1, Math.max(0, idx + offset));
-    return GRIND_LADDER[next];
   };
 
   const handleDeleteLog = async (id: string) => {
@@ -234,12 +248,14 @@ export default function App() {
 
   const handleReBrew = (log: BrewLogEntry) => {
     const targetRecipe = allRecipes.find(r => r.id === log.recipeId) || allRecipes[0];
+    setAppliedAdjustment(null);
     setSelectedRecipe(targetRecipe);
     updateBrewConfigForRecipe(targetRecipe, {
       dose: log.dose,
       ratio: log.ratio,
       totalWater: log.water,
       grind: log.grind,
+      temp: log.temp,
     });
     setCurrentView('prep');
   };
@@ -355,8 +371,16 @@ export default function App() {
               className="flex-1 flex flex-col"
             >
               <RecipeDetailScreen
-                recipe={selectedRecipe}
+                recipe={{
+                  ...selectedRecipe,
+                  dose: brewConfig.dose,
+                  ratio: brewConfig.ratio,
+                  water: brewConfig.totalWater,
+                  grind: brewConfig.grind,
+                  temp: brewConfig.temp,
+                }}
                 beanInfo={scannedBean}
+                appliedAdjustment={appliedAdjustment}
                 onBack={() => setCurrentView('methods')}
                 onChooseOtherMethod={() => setCurrentView('methods')}
                 onUseRecipe={handleUseRecipe}

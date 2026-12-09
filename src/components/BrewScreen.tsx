@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ChevronLeft, Volume2, VolumeX, ChevronRight, Pause, Play, Sparkles, Droplets, Clock, X, RotateCcw, Activity } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Recipe, RecipeStep } from '../types';
@@ -136,6 +136,10 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
 
 
   const timerRef = useRef<number | null>(null);
+  const lastTickAtRef = useRef<number>(Date.now());
+  const lastBeepKeyRef = useRef<string>('');
+  const elapsedTotalRef = useRef<number>(0);
+  elapsedTotalRef.current = elapsedTotalSec;
 
   // Keep screen awake while brewing
   useEffect(() => {
@@ -173,50 +177,68 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Timer Tick Engine — increments counters only (pure, no side effects)
+  // Wall-clock Timer Tick Engine — resists mobile tab throttling/drift
   useEffect(() => {
     if (!isRunning) return;
 
+    lastTickAtRef.current = Date.now();
     timerRef.current = window.setInterval(() => {
-      setElapsedTotalSec(prev => prev + 1);
-      setStepElapsedSec(prev => prev + 1);
-    }, 1000);
+      const now = Date.now();
+      const deltaSec = Math.floor((now - lastTickAtRef.current) / 1000);
+      if (deltaSec > 0) {
+        lastTickAtRef.current += deltaSec * 1000;
+        setElapsedTotalSec(prev => prev + deltaSec);
+        setStepElapsedSec(prev => prev + deltaSec);
+      }
+    }, 250);
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [isRunning]);
 
-  // Persist brew progress so user can resume if they close the app mid-brew.
-  // Saving is gated on progressReady so the zeroed mount-time state can't
-  // overwrite the saved progress before the restore read has completed.
+  // Persist brew progress on step change, pause, or every 5s so user can resume
+  // if they close the app mid-brew without hammering IndexedDB every second.
   useEffect(() => {
-    if (isRunning && progressReady) {
-      const progress: BrewProgress = {
-        recipeId: recipe.id,
-        currentStepIndex,
-        elapsedTotalSec,
-        stepElapsedSec,
-        dose,
-        ratio,
-        totalWater,
-        grind,
-        timestamp: new Date().toISOString(),
-      };
-      saveBrewProgress(progress);
-    }
-  }, [currentStepIndex, elapsedTotalSec, stepElapsedSec, isRunning, progressReady]);
+    if (!progressReady) return;
+    const shouldSave = !isRunning || stepElapsedSec === 0 || elapsedTotalSec % 5 === 0;
+    if (!shouldSave) return;
 
-  // Restore saved progress on mount if the same recipe
+    const progress: BrewProgress = {
+      recipeId: recipe.id,
+      currentStepIndex,
+      elapsedTotalSec,
+      stepElapsedSec,
+      dose,
+      ratio,
+      totalWater,
+      grind,
+      timestamp: new Date().toISOString(),
+    };
+    saveBrewProgress(progress);
+  }, [currentStepIndex, elapsedTotalSec, stepElapsedSec, isRunning, progressReady, recipe.id, dose, ratio, totalWater, grind]);
+
+  // Restore saved progress on mount if same recipe and recent (< 2 hours old)
   useEffect(() => {
     let cancelled = false;
+    const MAX_RESUME_AGE_MS = 2 * 60 * 60 * 1000;
     getBrewProgress()
       .then((saved) => {
         if (cancelled) return;
-        if (saved && saved.recipeId === recipe.id) {
+        const savedAgeMs = saved?.timestamp ? Date.now() - new Date(saved.timestamp).getTime() : Infinity;
+        if (
+          saved &&
+          saved.recipeId === recipe.id &&
+          savedAgeMs >= 0 &&
+          savedAgeMs < MAX_RESUME_AGE_MS &&
+          saved.currentStepIndex >= 0 &&
+          saved.currentStepIndex < scaledSteps.length
+        ) {
           setCurrentStepIndex(saved.currentStepIndex);
           setElapsedTotalSec(saved.elapsedTotalSec);
           setStepElapsedSec(saved.stepElapsedSec);
+        } else if (saved && savedAgeMs >= MAX_RESUME_AGE_MS) {
+          clearBrewProgress();
         }
         setProgressReady(true);
       })
@@ -226,9 +248,20 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [recipe.id]);
+  }, [recipe.id, scaledSteps.length]);
 
-  const goToNextStep = () => {
+  const handleCompleteBrew = useCallback(() => {
+    if (soundEnabled) playFinishChime();
+    triggerHaptic('heavy');
+    if (timerRef.current) clearInterval(timerRef.current);
+    clearBrewProgress();
+    onFinishBrew({
+      durationSec: elapsedTotalRef.current,
+      theoreticalWater: totalWater,
+    });
+  }, [soundEnabled, onFinishBrew, totalWater]);
+
+  const goToNextStep = useCallback(() => {
     if (soundEnabled) playStepChime();
     triggerHaptic('medium');
 
@@ -238,7 +271,7 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
     } else {
       handleCompleteBrew();
     }
-  };
+  }, [soundEnabled, currentStepIndex, scaledSteps.length, handleCompleteBrew]);
 
   const goToPrevStep = () => {
     if (currentStepIndex > 0) {
@@ -248,15 +281,10 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
     }
   };
 
-  const handleCompleteBrew = () => {
-    if (soundEnabled) playFinishChime();
-    triggerHaptic('heavy');
+  const handleCancelBrew = () => {
     if (timerRef.current) clearInterval(timerRef.current);
     clearBrewProgress();
-    onFinishBrew({
-      durationSec: elapsedTotalSec,
-      theoreticalWater: totalWater,
-    });
+    onCancelBrew();
   };
 
   // Step-boundary logic lives OUTSIDE the state updater on purpose:
@@ -274,10 +302,14 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
       }
       return;
     }
-    // Countdown Beep Audio Cues (last 3 seconds of pour)
+    // Countdown Beep Audio Cues (last 3 seconds of pour, once per step-second)
     if (pourTargetSec > 3 && stepElapsedSec >= pourTargetSec - 3 && stepElapsedSec < pourTargetSec) {
-      if (soundEnabled) playCountdownBeep();
-      triggerHaptic('light');
+      const beepKey = `${currentStepIndex}:${stepElapsedSec}`;
+      if (lastBeepKeyRef.current !== beepKey) {
+        lastBeepKeyRef.current = beepKey;
+        if (soundEnabled) playCountdownBeep();
+        triggerHaptic('light');
+      }
     }
   }, [stepElapsedSec, isRunning, advanceMode, stepTotalSec, pourTargetSec, soundEnabled, currentStepIndex, scaledSteps.length, goToNextStep, handleCompleteBrew]);
   const previousStepTargetWeight = currentStepIndex > 0
@@ -297,7 +329,7 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
       <motion.div variants={headerVariants} className="shrink-0 -mx-4 px-4 bg-[#0a0a08]">
         <div className="flex items-center justify-between py-2">
           <button
-            onClick={onCancelBrew}
+            onClick={handleCancelBrew}
             className="w-10 h-10 -ml-1.5 rounded-full flex items-center justify-center text-[#f0eeeb]/40 hover:text-white hover:bg-white/5 active:scale-90 transition-all duration-500"
             style={{ transitionTimingFunction: 'var(--ease-spring)' }}
             title={t('brew.cancel')}
@@ -577,7 +609,7 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
           >
             {isRunning ? (
               <>
-                <Pause className="w-3.5 h-3.5 text-[#0a0a08] fill-[#0a0a08]" />
+                <Pause className="w-3.5 h-3.5 text-[#f0eeeb]/80 fill-[#f0eeeb]/80" />
                 <span>{t('brew.pause')}</span>
               </>
             ) : (

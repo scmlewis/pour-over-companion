@@ -22,7 +22,7 @@ export const grindSizes: Record<string, GrindSize> = {
     label: '中研磨',
     labelEn: 'Medium',
     description: '像砂糖般顆粒，適用於滴濾咖啡',
-    descriptionEn: 'Sugar-like颗粒, for drip coffee',
+    descriptionEn: 'Sugar-like granules, for drip coffee',
   },
   '中粗研磨': {
     label: '中粗研磨',

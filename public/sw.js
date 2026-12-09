@@ -34,6 +34,9 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  const isSameOrigin = url.origin === self.location.origin;
   const isImage = /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(url.pathname);
   const isNavigation = event.request.mode === 'navigate';
   const isCode = /\.(js|css)$/i.test(url.pathname) || url.pathname.startsWith('/assets/');
@@ -43,9 +46,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request)
         .then((networkResponse) => {
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, networkResponse.clone());
-          });
+          if (networkResponse && networkResponse.ok && isSameOrigin) {
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, networkResponse.clone());
+            });
+          }
           return networkResponse;
         })
         .catch(() => caches.match(event.request).then((r) => r || caches.match('/index.html')))
@@ -81,8 +86,8 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       });
     }).catch(() => {
-      if (isImage) return undefined;
-      return caches.match('/index.html');
+      if (isImage) return Response.error();
+      return caches.match('/index.html').then((r) => r || Response.error());
     })
   );
 });
