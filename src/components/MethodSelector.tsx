@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronLeft, Plus, Coffee } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, Variants } from 'motion/react';
 import { Recipe } from '../types';
 import { useLanguage } from '../utils/i18n';
 import { ScreenHeader } from './ScreenHeader';
@@ -14,12 +14,12 @@ interface MethodSelectorProps {
   onCreateCustomRecipe: () => void;
 }
 
-const listVariants = {
+const listVariants: Variants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { staggerChildren: 0.06 } },
 };
 
-const itemVariants = {
+const itemVariants: Variants = {
   hidden: { opacity: 0, y: 12, filter: 'blur(4px)' },
   visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
 };
@@ -46,6 +46,7 @@ export const MethodSelector: React.FC<MethodSelectorProps> = ({
           rightAction={
             <button
               onClick={onCreateCustomRecipe}
+              aria-label={t('app.customRecipe')}
               className="w-9 h-9 rounded-full bg-[#141311] border border-white/[0.06] flex items-center justify-center text-amber-400 hover:text-white active:scale-90 transition-all duration-500"
               style={{ transitionTimingFunction: 'var(--ease-spring)' }}
             >

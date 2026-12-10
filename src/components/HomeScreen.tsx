@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronRight, ChevronLeft, Sparkles, Flame, Play, Droplets, BookOpen, Globe, Plus, Edit2, Star, Zap, Sliders } from 'lucide-react';
-import { motion, AnimatePresence, Variants } from 'motion/react';
+import { Sparkles, Flame, Play, BookOpen, Plus, Edit2, Star, Zap, Sliders, ChevronRight, ChevronLeft } from 'lucide-react';
+import { motion, Variants } from 'motion/react';
 import { Recipe, BrewLogEntry, BeanInfo } from '../types';
 import sampleBeans from '../data/sampleBeans.json';
 import defaultRecipesData from '../data/recipes.json';
@@ -283,6 +283,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     <div className="flex items-center gap-1 bg-black/60 backdrop-blur-xl p-1 rounded-full border border-white/[0.08]">
                       <button
                         onClick={(e) => { e.stopPropagation(); scrollToRecipe(idx - 1); }}
+                        aria-label={language === 'zh' ? '上一道食譜' : 'Previous recipe'}
                         className="w-6 h-6 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 active:scale-90 transition-all duration-500"
                         style={{ transitionTimingFunction: 'var(--ease-spring)' }}
                       >
@@ -293,6 +294,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       </span>
                       <button
                         onClick={(e) => { e.stopPropagation(); scrollToRecipe(idx + 1); }}
+                        aria-label={language === 'zh' ? '下一道食譜' : 'Next recipe'}
                         className="w-6 h-6 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 active:scale-90 transition-all duration-500"
                         style={{ transitionTimingFunction: 'var(--ease-spring)' }}
                       >
@@ -303,6 +305,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                   <button
                     onClick={(e) => handleToggleFavorite(recipe.id, e)}
+                    aria-label={language === 'zh' ? '加入收藏' : 'Toggle favorite'}
+                    aria-pressed={favoriteIds.has(recipe.id)}
                     className="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-black/60 backdrop-blur-xl border border-white/[0.08] flex items-center justify-center active:scale-90 transition-all duration-300 pointer-events-auto"
                   >
                     <Star
@@ -507,14 +511,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="flex items-center gap-1">
               <button
                 onClick={() => handleBeanScroll('left')}
-                className="w-7 h-7 rounded-full bg-[#141311] border border-white/[0.06] text-[#f0eeeb]/40 hover:text-white flex items-center justify-center active:scale-90 transition-all duration-500"
+                disabled={!canScrollLeft}
+                aria-label={language === 'zh' ? '向左捲動' : 'Scroll left'}
+                className="w-7 h-7 rounded-full bg-[#141311] border border-white/[0.06] text-[#f0eeeb]/40 hover:text-white flex items-center justify-center active:scale-90 transition-all duration-500 disabled:opacity-30 disabled:pointer-events-none"
                 style={{ transitionTimingFunction: 'var(--ease-spring)' }}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 onClick={() => handleBeanScroll('right')}
-                className="w-7 h-7 rounded-full bg-[#141311] border border-white/[0.06] text-[#f0eeeb]/40 hover:text-white flex items-center justify-center active:scale-90 transition-all duration-500"
+                disabled={!canScrollRight}
+                aria-label={language === 'zh' ? '向右捲動' : 'Scroll right'}
+                className="w-7 h-7 rounded-full bg-[#141311] border border-white/[0.06] text-[#f0eeeb]/40 hover:text-white flex items-center justify-center active:scale-90 transition-all duration-500 disabled:opacity-30 disabled:pointer-events-none"
                 style={{ transitionTimingFunction: 'var(--ease-spring)' }}
               >
                 <ChevronRight className="w-4 h-4" />

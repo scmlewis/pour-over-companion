@@ -1,8 +1,4 @@
-import { SuggestionRule } from '../types';
-import suggestionsData from '../data/suggestions.json';
 import { Language } from './i18n';
-
-const rules: SuggestionRule[] = suggestionsData as SuggestionRule[];
 
 export const DESCRIPTOR_ITEMS = [
   '偏酸 (Sour / Sharp)',

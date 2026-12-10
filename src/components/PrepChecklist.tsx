@@ -14,6 +14,9 @@ interface PrepChecklistProps {
   onStartBrew: (advanceMode: 'auto' | 'manual') => void;
 }
 
+const formatClock = (totalSec: number) =>
+  `${Math.floor(totalSec / 60)}:${String(totalSec % 60).padStart(2, '0')}`;
+
 export const PrepChecklist: React.FC<PrepChecklistProps> = ({
   recipe, dose, ratio, totalWater, grind, scaledSteps, onBack, onStartBrew,
 }) => {
@@ -59,6 +62,7 @@ export const PrepChecklist: React.FC<PrepChecklistProps> = ({
         <div className="sticky top-0 z-20 -mx-4 px-4 bg-[#0a0a08] border-b border-white/[0.04] flex items-center justify-between" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 0.75rem)', paddingBottom: '0.75rem' }}>
           <button
             onClick={onBack}
+            aria-label={language === 'zh' ? '返回' : 'Back'}
             className="w-10 h-10 -ml-1.5 rounded-full flex items-center justify-center text-[#f0eeeb]/40 hover:text-white hover:bg-white/5 active:scale-90 transition-all duration-500"
             style={{ transitionTimingFunction: 'var(--ease-spring)' }}
           >
@@ -133,6 +137,39 @@ export const PrepChecklist: React.FC<PrepChecklistProps> = ({
             <p className="text-[11px] text-[#f0eeeb]/40">
               {advanceMode === 'manual' ? t('prep.manualDesc') : t('prep.autoDesc')}
             </p>
+          </div>
+        </div>
+
+        {/* Pour Timeline Preview — Double-Bezel */}
+        <div className="bezel-card mb-4">
+          <div className="p-4 space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-[#f0eeeb]/60">{language === 'zh' ? '注水節奏預覽' : 'Pour Timeline'}</span>
+              <span className="font-mono text-[10px] text-[#f0eeeb]/40">
+                {formatClock(scaledSteps.reduce((sum, s) => sum + (s.durationSec || 0), 0))}
+              </span>
+            </div>
+            <ol className="space-y-1.5">
+              {(() => {
+                let elapsed = 0;
+                return scaledSteps.map((step, idx) => {
+                  const startAt = elapsed;
+                  elapsed += step.durationSec || 0;
+                  return (
+                    <li key={idx} className="flex items-center gap-2.5 text-xs">
+                      <span className="w-12 shrink-0 font-mono text-[10px] text-[#f0eeeb]/35">{formatClock(startAt)}</span>
+                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${step.type === 'drawdown' ? 'bg-sky-400' : 'bg-amber-400'}`} />
+                      <span className="flex-1 truncate text-[#f0eeeb]/80 font-medium">
+                        {language === 'zh' ? step.label : (step.labelEn || step.label)}
+                      </span>
+                      {typeof step.targetWeight === 'number' && (
+                        <span className="font-mono font-bold text-amber-400 shrink-0">{step.targetWeight}g</span>
+                      )}
+                    </li>
+                  );
+                });
+              })()}
+            </ol>
           </div>
         </div>
 

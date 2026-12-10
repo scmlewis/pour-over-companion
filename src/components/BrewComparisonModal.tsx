@@ -1,8 +1,9 @@
 import React from 'react';
-import { X, Star, Clock, Droplets, Thermometer, Scale } from 'lucide-react';
+import { X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { BrewLogEntry } from '../types';
 import { useLanguage } from '../utils/i18n';
+import { useModalA11y } from '../utils/useModalA11y';
 
 interface BrewComparisonModalProps {
   brewA: BrewLogEntry;
@@ -16,6 +17,7 @@ export const BrewComparisonModal: React.FC<BrewComparisonModalProps> = ({
   onClose,
 }) => {
   const { language } = useLanguage();
+  const dialogRef = useModalA11y(onClose);
 
   const formatTime = (totalSec?: number) => {
     if (!totalSec) return '--';
@@ -66,12 +68,17 @@ export const BrewComparisonModal: React.FC<BrewComparisonModalProps> = ({
       onClick={onClose}
     >
       <motion.div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={language === 'zh' ? '沖煮比較' : 'Brew Comparison'}
+        tabIndex={-1}
         initial={{ y: 100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 100, opacity: 0 }}
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-[#0f0e0c] border border-white/[0.06] rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[85vh] overflow-y-auto"
+        className="outline-none w-full max-w-md bg-[#0f0e0c] border border-white/[0.06] rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[85vh] overflow-y-auto"
       >
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -80,6 +87,7 @@ export const BrewComparisonModal: React.FC<BrewComparisonModalProps> = ({
           </h3>
           <button
             onClick={onClose}
+            aria-label={language === 'zh' ? '關閉' : 'Close'}
             className="w-8 h-8 rounded-full bg-white/[0.04] flex items-center justify-center text-[#f0eeeb]/40 hover:text-white"
           >
             <X className="w-4 h-4" />
@@ -89,8 +97,8 @@ export const BrewComparisonModal: React.FC<BrewComparisonModalProps> = ({
         {/* Brew Headers */}
         <div className="grid grid-cols-3 gap-2 text-center">
           <div></div>
-          <div className="text-[10px] font-mono text-amber-400 font-bold">{language === 'zh' ? '沖煮 A' : 'BREW A'}</div>
-          <div className="text-[10px] font-mono text-amber-400 font-bold">{language === 'zh' ? '沖煮 B' : 'BREW B'}</div>
+          <div className="text-[10px] font-mono text-amber-400 font-bold">{language === 'zh' ? '沖煮 A' : 'BREW A'}<div className="text-[9px] text-[#f0eeeb]/40 font-normal mt-0.5">{formatDate(brewA.timestamp)}</div></div>
+          <div className="text-[10px] font-mono text-amber-400 font-bold">{language === 'zh' ? '沖煮 B' : 'BREW B'}<div className="text-[9px] text-[#f0eeeb]/40 font-normal mt-0.5">{formatDate(brewB.timestamp)}</div></div>
         </div>
 
         {/* Comparison Rows */}

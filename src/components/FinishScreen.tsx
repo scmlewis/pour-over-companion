@@ -32,7 +32,7 @@ export const FinishScreen: React.FC<FinishScreenProps> = ({
   const handleSave = async (evaluateImmediately = false) => {
     setIsSaving(true);
     const newEntry: BrewLogEntry = {
-      id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+      id: `log-${crypto.randomUUID()}`,
       timestamp: new Date().toISOString(),
       recipeId: recipe.id,
       recipeName: recipe.name,

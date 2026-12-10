@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { X, Sparkles, Plus, Trash2, Check, Flame, Coffee, Tag, Calendar, Globe, Mountain } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { X, Sparkles, Trash2, Check, Flame, Coffee, Tag, Calendar, Globe, Mountain } from 'lucide-react';
+import { motion } from 'motion/react';
 import { BeanInfo, Recipe } from '../types';
 import { saveCustomBean, deleteCustomBean } from '../utils/db';
 import { useLanguage } from '../utils/i18n';
+import { useModalA11y } from '../utils/useModalA11y';
 
 interface CustomBeanModalProps {
   existingBean?: BeanInfo | null;
@@ -30,13 +31,14 @@ export const CustomBeanModal: React.FC<CustomBeanModalProps> = ({
   onSaved,
   onDeleted,
 }) => {
-  const { t, language } = useLanguage();
+  const { language } = useLanguage();
+  const dialogRef = useModalA11y(onClose);
   const isEditing = !!existingBean?.isCustom && !!existingBean?.id;
 
   const [name, setName] = useState(existingBean?.name || '');
   const [nameEn, setNameEn] = useState(existingBean?.nameEn || '');
   const [origin, setOrigin] = useState(existingBean?.origin || '');
-  const [originEn, setOriginEn] = useState(existingBean?.originEn || '');
+  const [originEn] = useState(existingBean?.originEn || '');
   const [roastLevel, setRoastLevel] = useState<BeanInfo['roastLevel']>(existingBean?.roastLevel || '淺焙 (Light)');
   const [process, setProcess] = useState<BeanInfo['process']>(existingBean?.process || '水洗 (Washed)');
   const [varietal, setVarietal] = useState(existingBean?.varietal || '');
@@ -53,7 +55,7 @@ export const CustomBeanModal: React.FC<CustomBeanModalProps> = ({
     if (flavorNotes.includes(tag)) {
       setFlavorNotes(prev => prev.filter(t => t !== tag));
     } else {
-      if (flavorNotes.length < 6) {
+      if (flavorNotes.length < 8) {
         setFlavorNotes(prev => [...prev, tag]);
       }
     }
@@ -89,8 +91,12 @@ export const CustomBeanModal: React.FC<CustomBeanModalProps> = ({
       roastDate,
       flavorNotes: flavorNotes.length > 0 ? flavorNotes : (language === 'zh' ? ['花香', '甜感'] : ['Floral', 'Sweet']),
       recommendedRecipeId,
-      rationale: rationale.trim() || (language === 'zh' ? '個人化精品咖啡豆萃取調校設定。' : 'Customized artisanal bean brew profile.'),
-      rationaleEn: rationaleEn.trim() || 'Customized artisanal bean brew profile.',
+      rationale: language === 'zh'
+        ? (rationale.trim() || '個人化精品咖啡豆萃取調校設定。')
+        : (existingBean?.rationale || '個人化精品咖啡豆萃取調校設定。'),
+      rationaleEn: language === 'en'
+        ? (rationaleEn.trim() || 'Customized artisanal bean brew profile.')
+        : (existingBean?.rationaleEn || 'Customized artisanal bean brew profile.'),
       isCustom: true,
     };
 
@@ -121,10 +127,15 @@ export const CustomBeanModal: React.FC<CustomBeanModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in select-none">
       <motion.div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={isEditing ? (language === 'zh' ? '編輯自訂咖啡豆' : 'Edit Custom Bean') : (language === 'zh' ? '新增私房咖啡豆' : 'Add Custom Bean')}
+        tabIndex={-1}
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        className="w-full max-w-md bg-[#141311] border border-white/[0.06] rounded-3xl p-5 shadow-2xl flex flex-col max-h-[90vh] text-[#f0eeeb] overflow-hidden"
+        className="outline-none w-full max-w-md bg-[#141311] border border-white/[0.06] rounded-3xl p-5 shadow-2xl flex flex-col max-h-[90vh] text-[#f0eeeb] overflow-hidden"
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between pb-3 border-b border-white/[0.04]">
@@ -145,6 +156,7 @@ export const CustomBeanModal: React.FC<CustomBeanModalProps> = ({
           </div>
           <button
             onClick={onClose}
+            aria-label={language === 'zh' ? '關閉' : 'Close'}
             className="w-8 h-8 rounded-full bg-[#0f0e0c] border border-white/[0.06] flex items-center justify-center text-[#f0eeeb]/40 hover:text-white active:scale-95 transition-all"
           >
             <X className="w-4 h-4" />
@@ -200,16 +212,31 @@ export const CustomBeanModal: React.FC<CustomBeanModalProps> = ({
             <div className="space-y-1">
               <label className="text-[11px] font-bold text-[#f0eeeb]/60 flex items-center gap-1">
                 <Mountain className="w-3 h-3 text-amber-400" />
-                <span>{language === 'zh' ? '品種 / 海拔' : 'Varietal / Alt.'}</span>
+                <span>{language === 'zh' ? '品種' : 'Varietal'}</span>
               </label>
               <input
                 type="text"
                 value={varietal}
                 onChange={(e) => setVarietal(e.target.value)}
-                placeholder={language === 'zh' ? '原生種 · 2100m' : 'Heirloom · 2,100m'}
+                placeholder={language === 'zh' ? '原生種 / 藝妓' : 'Heirloom / Geisha'}
                 className="w-full px-3 py-2 rounded-xl bg-[#0f0e0c] border border-white/[0.04] focus:border-amber-400 focus:outline-none text-xs text-white placeholder:text-[#f0eeeb]/30"
               />
             </div>
+          </div>
+
+          {/* Elevation */}
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold text-[#f0eeeb]/60 flex items-center gap-1">
+              <Mountain className="w-3 h-3 text-amber-400" />
+              <span>{language === 'zh' ? '海拔 (選填)' : 'Elevation (Optional)'}</span>
+            </label>
+            <input
+              type="text"
+              value={elevation}
+              onChange={(e) => setElevation(e.target.value)}
+              placeholder={language === 'zh' ? '2100m' : '2,100m'}
+              className="w-full px-3 py-2 rounded-xl bg-[#0f0e0c] border border-white/[0.04] focus:border-amber-400 focus:outline-none text-xs text-white placeholder:text-[#f0eeeb]/30"
+            />
           </div>
 
           {/* Roast Level & Process Selection */}
@@ -221,7 +248,7 @@ export const CustomBeanModal: React.FC<CustomBeanModalProps> = ({
               </label>
               <select
                 value={roastLevel}
-                onChange={(e) => setRoastLevel(e.target.value as any)}
+                onChange={(e) => setRoastLevel(e.target.value as BeanInfo['roastLevel'])}
                 className="w-full px-3 py-2 rounded-xl bg-[#0f0e0c] border border-white/[0.04] focus:border-amber-400 focus:outline-none text-xs text-amber-300 font-bold"
               >
                 <option value="極淺焙 (Ultra-Light)">{language === 'zh' ? '極淺焙 (Ultra-Light)' : 'Ultra-Light Roast'}</option>
@@ -240,7 +267,7 @@ export const CustomBeanModal: React.FC<CustomBeanModalProps> = ({
               </label>
               <select
                 value={process}
-                onChange={(e) => setProcess(e.target.value as any)}
+                onChange={(e) => setProcess(e.target.value as BeanInfo['process'])}
                 className="w-full px-3 py-2 rounded-xl bg-[#0f0e0c] border border-white/[0.04] focus:border-amber-400 focus:outline-none text-xs text-amber-300 font-bold"
               >
                 <option value="水洗 (Washed)">{language === 'zh' ? '水洗 (Washed)' : 'Washed Process'}</option>
@@ -347,6 +374,20 @@ export const CustomBeanModal: React.FC<CustomBeanModalProps> = ({
                 {language === 'zh' ? '新增' : 'Add'}
               </button>
             </div>
+          </div>
+
+          {/* Brewing note / rationale */}
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold text-[#f0eeeb]/60">
+              {language === 'zh' ? '沖煮備註 (選填)' : 'Brewing Note (Optional)'}
+            </label>
+            <textarea
+              rows={2}
+              value={language === 'zh' ? rationale : rationaleEn}
+              onChange={(e) => (language === 'zh' ? setRationale(e.target.value) : setRationaleEn(e.target.value))}
+              placeholder={language === 'zh' ? '例如：水溫 92°C，悶蒸 40 秒風味最佳' : 'e.g. 92°C with a 40s bloom tastes best'}
+              className="w-full px-3 py-2 rounded-xl bg-[#0f0e0c] border border-white/[0.04] focus:border-amber-400 focus:outline-none text-xs text-white placeholder:text-[#f0eeeb]/30 resize-none"
+            />
           </div>
 
           {/* Recommended Brew Recipe */}

@@ -23,13 +23,13 @@ Bean → Recipe → Brew → Taste → Evaluate → Adjust → Re-brew
 
 ## Features
 
-- **Brew Methods** — V60, Chemex, AeroPress, Kalita Wave, Origami with curated recipes
-- **Guided Brew Timer** — Step-by-step pour instructions with auto/manual advancement, audio chimes, and haptic feedback
-- **Bean Cellar** — Browse preset estate beans or add your own custom entries
-- **Taste Evaluation** — Rule-based heuristic engine that analyzes your brew and suggests grind, temperature, and ratio adjustments
-- **Brew History** — Log results, compare brews, and track your dial-in journey over time
+- **Brew Methods** — V60, Chemex, AeroPress, Kalita Wave, Origami with curated and custom recipes (with proportional step weight scaling)
+- **Guided Brew Timer & Live Dripper** — Step-by-step pour instructions with wall-clock timing, live method-specific illustrated dripper + pour-pattern guide, auto/manual advancement, audio chimes, and haptic feedback
+- **Bean Cellar & Freshness Arc** — Browse preset estate beans or add custom entries with flavor-family roastery cards and resting-day freshness tracking
+- **Taste Evaluation** — Rule-based heuristic engine that analyzes your brew and applies grind, temperature, bloom, and ratio adjustments directly to your next brew
+- **Brew History, Postcards & CSV Export** — Log results, compare brews, export to CSV, and share editorial Morning Paper / Midnight Kissaten brew postcards as PNGs
 - **Offline-First** — IndexedDB storage with LocalStorage fallback, works without internet
-- **PWA** — Installable on mobile and desktop with stale-while-revalidate caching
+- **PWA** — Installable on mobile and desktop with PNG + maskable icons and offline font/asset caching
 
 ![Brew Timer](docs/screenshots/06-brew-timer.png)
 ![Barista Lab](docs/screenshots/07-barista-lab.png)

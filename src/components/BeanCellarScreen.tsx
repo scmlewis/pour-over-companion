@@ -6,19 +6,15 @@ import {
   Edit3,
   Check,
   Flame,
-  Droplets,
   Compass,
   X,
   Search,
   Sparkles,
   ArrowRight,
-  Filter,
   Layers,
-  Calendar,
-  Mountain,
 } from 'lucide-react';
 import sampleBeans from '../data/sampleBeans.json';
-import { BeanInfo, Recipe } from '../types';
+import { BeanInfo } from '../types';
 import { ASSETS } from '../assets';
 import { useLanguage } from '../utils/i18n';
 import { ScreenHeader } from './ScreenHeader';
@@ -26,7 +22,6 @@ import { ScreenHeader } from './ScreenHeader';
 interface BeanCellarScreenProps {
   activeBean: BeanInfo | null;
   customBeans: BeanInfo[];
-  recipes: Recipe[];
   onBack: () => void;
   onSelectBean: (bean: BeanInfo) => void;
   onSaveBean: (bean: BeanInfo) => Promise<void>;
@@ -108,7 +103,6 @@ const POPULAR_FLAVOR_TAGS = [
 export const BeanCellarScreen: React.FC<BeanCellarScreenProps> = ({
   activeBean,
   customBeans,
-  recipes,
   onBack,
   onSelectBean,
   onSaveBean,

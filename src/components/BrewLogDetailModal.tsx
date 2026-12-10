@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { BrewLogEntry, AppliedAdjustment } from '../types';
-import { X, Sparkles, Star, Trash2, Save, ArrowRight, Compass, Coffee, Clock, Scale } from 'lucide-react';
+import { X, Star, Trash2, Save, ArrowRight, Compass, Coffee, Scale } from 'lucide-react';
 import { evaluateTaste, getDescriptorList } from '../utils/evaluator';
 import { updateBrewLog } from '../utils/db';
 import { useLanguage } from '../utils/i18n';
+import { useModalA11y } from '../utils/useModalA11y';
 
 interface BrewLogDetailModalProps {
   logEntry: BrewLogEntry;
@@ -21,6 +22,7 @@ export const BrewLogDetailModal: React.FC<BrewLogDetailModalProps> = ({
   onApplyToNextBrew,
 }) => {
   const { t, language } = useLanguage();
+  const dialogRef = useModalA11y(onClose);
 
   // Form State
   const [rating, setRating] = useState<number>(logEntry.rating || 5);
@@ -50,13 +52,18 @@ export const BrewLogDetailModal: React.FC<BrewLogDetailModalProps> = ({
   const handleSave = async () => {
     setIsSaving(true);
     const fallbackText = language === 'zh' ? '風味表現極佳，維持目前參數。' : 'Excellent flavor balance, maintain current parameters.';
+    const nextWater = Number(water) || logEntry.water;
+    const nextActual = actualWeight !== undefined && actualWeight !== null && !Number.isNaN(Number(actualWeight))
+      ? Number(actualWeight)
+      : undefined;
     const updated: BrewLogEntry = {
       ...logEntry,
       rating,
       beanName: beanName.trim() || undefined,
       dose: Number(dose) || logEntry.dose,
-      water: Number(water) || logEntry.water,
-      actualWeight: actualWeight !== undefined && actualWeight !== null ? Number(actualWeight) : undefined,
+      water: nextWater,
+      actualWeight: nextActual,
+      deviation: nextActual !== undefined ? nextActual - nextWater : undefined,
       grind: grind.trim() || logEntry.grind,
       ratio: ratio.trim() || logEntry.ratio,
       notes: notes.trim() || undefined,
@@ -110,7 +117,7 @@ export const BrewLogDetailModal: React.FC<BrewLogDetailModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto select-none">
-      <div className="bg-[#141311] border border-white/[0.06] rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-2xl animate-in fade-in duration-150 text-[#f0eeeb]">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={language === 'zh' ? '編輯沖煮紀錄' : 'Edit brew record'} tabIndex={-1} className="outline-none bg-[#141311] border border-white/[0.06] rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-2xl animate-in fade-in duration-150 text-[#f0eeeb]">
         {/* Header Bar */}
         <div className="flex items-start justify-between">
           <div>
@@ -127,6 +134,7 @@ export const BrewLogDetailModal: React.FC<BrewLogDetailModalProps> = ({
           </div>
           <button
             onClick={onClose}
+            aria-label={language === 'zh' ? '關閉' : 'Close'}
             className="p-2 rounded-xl bg-[#0f0e0c] border border-white/[0.06] text-[#f0eeeb]/40 hover:text-[#f0eeeb]/80 active:scale-95 transition-all duration-500"
             style={{ transitionTimingFunction: 'var(--ease-spring)' }}
           >
@@ -214,6 +222,25 @@ export const BrewLogDetailModal: React.FC<BrewLogDetailModalProps> = ({
               {formatDuration(logEntry.durationSec)}
             </div>
           </div>
+        </div>
+
+        <div className="space-y-1">
+          <label className="text-[11px] font-medium text-[#f0eeeb]/40 flex items-center gap-1">
+            <Scale className="w-3 h-3" />
+            <span>{language === 'zh' ? '實際電子磅讀數 (g)' : 'Actual Scale Reading (g)'}</span>
+            {actualWeight !== undefined && !Number.isNaN(Number(actualWeight)) && (Number(water) || logEntry.water) !== Number(actualWeight) && (
+              <span className="ml-auto font-mono text-amber-400">
+                {Number(actualWeight) - (Number(water) || logEntry.water) > 0 ? '+' : ''}{Number(actualWeight) - (Number(water) || logEntry.water)}g
+              </span>
+            )}
+          </label>
+          <input
+            type="number"
+            inputMode="decimal"
+            value={actualWeight ?? ''}
+            onChange={(e) => setActualWeight(e.target.value === '' ? undefined : Number(e.target.value))}
+            className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.06] focus:border-amber-400 text-xs font-mono font-bold text-[#f0eeeb] outline-none"
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-xs">

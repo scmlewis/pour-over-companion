@@ -13,7 +13,6 @@ interface RecipeDetailScreenProps {
   onBack: () => void;
   onChooseOtherMethod: () => void;
   onUseRecipe: (overrides?: { dose: number; ratio: string; totalWater: number }) => void;
-  onUpdateRatio?: (ratio: string, water: number) => void;
 }
 
 export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({

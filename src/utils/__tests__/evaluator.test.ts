@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evaluateTaste, getDescriptorList, EvaluationResult } from '../evaluator';
+import { evaluateTaste, getDescriptorList } from '../evaluator';
 
 describe('getDescriptorList', () => {
   it('returns 10 bilingual descriptors', () => {

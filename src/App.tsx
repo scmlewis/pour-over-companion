@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Recipe, BrewLogEntry, AppView, BeanInfo, AppliedAdjustment, RecipeStep } from './types';
 import defaultRecipesData from './data/recipes.json';
 import {
@@ -78,15 +78,16 @@ export default function App() {
     setCustomBeans(storedBeans);
 
     const combined = [...(defaultRecipesData as Recipe[])];
+    const extraCustom: Recipe[] = [];
     customRecipes.forEach(custom => {
       const existingIdx = combined.findIndex(r => r.id === custom.id);
       if (existingIdx >= 0) {
         combined[existingIdx] = custom;
       } else {
-        combined.push(custom);
+        extraCustom.push(custom);
       }
     });
-    setAllRecipes(combined);
+    setAllRecipes([...extraCustom.reverse(), ...combined]);
   }, []);
 
   useEffect(() => {
@@ -311,7 +312,6 @@ export default function App() {
               <BaristaLabScreen
                 onBack={() => setCurrentView('home')}
                 onGoToRecipes={() => setCurrentView('methods')}
-                onGoToBeans={() => setCurrentView('beans')}
               />
             </motion.div>
           )}
@@ -329,7 +329,6 @@ export default function App() {
               <BeanCellarScreen
                 activeBean={scannedBean}
                 customBeans={customBeans}
-                recipes={allRecipes}
                 onBack={() => setCurrentView('home')}
                 onSelectBean={(bean) => setScannedBean(bean)}
                 onSaveBean={handleSaveBean}

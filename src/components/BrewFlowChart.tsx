@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Activity, Droplets, Target, CheckCircle2 } from 'lucide-react';
+import { Activity } from 'lucide-react';
 import { useLanguage } from '../utils/i18n';
 
 interface BrewFlowChartProps {

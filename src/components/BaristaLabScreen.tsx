@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
-  Sparkles, Calculator, Droplets, Flame, Sliders, Compass, Zap,
-  RotateCcw, CheckCircle2, AlertCircle, HelpCircle, Layers, Thermometer, Activity,
+  Calculator, Droplets, Flame, Sliders, Zap,
+  RotateCcw, HelpCircle, Thermometer, Activity,
   ArrowRight, BookOpen,
 } from 'lucide-react';
 import { ArtOfPouringCard } from './ArtOfPouringCard';
@@ -12,11 +12,9 @@ import { useLanguage } from '../utils/i18n';
 interface BaristaLabScreenProps {
   onBack: () => void;
   onGoToRecipes?: () => void;
-  onGoToBeans?: () => void;
 }
-
 export const BaristaLabScreen: React.FC<BaristaLabScreenProps> = ({
-  onBack, onGoToRecipes, onGoToBeans,
+  onBack, onGoToRecipes,
 }) => {
   const { language } = useLanguage();
   const [activeTab, setActiveTab] = useState<'tds' | 'pour' | 'water' | 'grind' | 'tips'>('tds');
@@ -255,12 +253,33 @@ export const BaristaLabScreen: React.FC<BaristaLabScreenProps> = ({
                   </div>
                   <div className="space-y-1">
                     <label className="text-[10px] font-mono text-[#f0eeeb]/40">{language === 'zh' ? '手沖壺材質' : 'Kettle Material'}</label>
-                    <select value={kettleMaterial} onChange={e => setKettleMaterial(e.target.value as any)}
+                    <select value={kettleMaterial} onChange={e => setKettleMaterial(e.target.value as typeof kettleMaterial)}
                       className="w-full px-2.5 py-2 rounded-xl bg-black/40 border border-white/[0.06] text-xs text-white focus:outline-none focus:border-amber-500/50 transition-colors duration-300">
                       <option value="steel">{language === 'zh' ? '不銹鋼 (Stainless)' : 'Stainless Steel'}</option>
                       <option value="copper">{language === 'zh' ? '純銅保溫 (Copper)' : 'Copper'}</option>
                       <option value="ceramic">{language === 'zh' ? '陶瓷塗層 (Ceramic)' : 'Ceramic'}</option>
                     </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono text-[#f0eeeb]/40">{language === 'zh' ? '室溫 (°C)' : 'Room Temp (°C)'}</label>
+                    <input type="number" min="0" max="40" value={roomTemp} onChange={e => setRoomTemp(Math.min(40, Math.max(0, parseFloat(e.target.value) || 22)))}
+                      className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.06] text-xs font-mono text-amber-400 focus:outline-none focus:border-amber-500/50 transition-colors duration-300" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono text-[#f0eeeb]/40">{language === 'zh' ? '壺蓋' : 'Kettle Lid'}</label>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={lidOpen}
+                      onClick={() => setLidOpen(v => !v)}
+                      className={`w-full px-3 py-2 rounded-xl border text-xs font-bold transition-all duration-300 ${
+                        lidOpen ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-black/40 border-white/[0.06] text-[#f0eeeb]/60'
+                      }`}
+                    >
+                      {lidOpen ? (language === 'zh' ? '打開中' : 'Open') : (language === 'zh' ? '蓋上' : 'Closed')}
+                    </button>
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center">

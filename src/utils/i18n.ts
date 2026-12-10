@@ -180,6 +180,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'brew.guideTechnique': '萃取心法',
     'brew.guideTip': '💡 建議保持水柱垂直柔和，離咖啡粉面約 8–10 公分，避免猛烈衝擊造成通道效應。',
     'brew.close': '關閉',
+    'brew.cancel': '取消沖煮並返回',
+    'brew.upNext': '下一步',
 
     // Finish
     'finish.completeTitle': '沖煮完成 · 享受這杯咖啡',
@@ -349,6 +351,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'brew.guideTechnique': 'Extraction Insight',
     'brew.guideTip': '💡 Maintain a gentle, vertical stream ~8-10cm above bed to prevent channelling.',
     'brew.close': 'Close',
+    'brew.cancel': 'Cancel brew and go back',
+    'brew.upNext': 'Up next',
 
     // Finish
     'finish.completeTitle': 'Brew Complete · Enjoy Your Coffee',

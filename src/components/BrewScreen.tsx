@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ChevronLeft, Volume2, VolumeX, ChevronRight, Pause, Play, Sparkles, Droplets, Clock, X, RotateCcw, Activity } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { ChevronLeft, Volume2, VolumeX, ChevronRight, Pause, Play, Sparkles, Droplets, Clock, RotateCcw, Activity } from 'lucide-react';
+import { motion, AnimatePresence, Variants } from 'motion/react';
 import { Recipe, RecipeStep } from '../types';
 import { playStepChime, playFinishChime, playCountdownBeep } from '../utils/audio';
 import { triggerHaptic } from '../utils/haptics';
@@ -22,7 +22,7 @@ interface BrewScreenProps {
   onCancelBrew: () => void;
 }
 
-const containerVariants = {
+const containerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -33,7 +33,7 @@ const containerVariants = {
   },
 };
 
-const headerVariants = {
+const headerVariants: Variants = {
   hidden: { opacity: 0, y: -8 },
   visible: {
     opacity: 1,
@@ -46,7 +46,7 @@ const headerVariants = {
 };
 
 // Gentle scaling for step indicator capsule and segment bar
-const stepIndicatorVariants = {
+const stepIndicatorVariants: Variants = {
   hidden: { opacity: 0, scale: 0.93, y: 8 },
   visible: {
     opacity: 1,
@@ -60,7 +60,7 @@ const stepIndicatorVariants = {
 };
 
 // Gentle scaling for the hero step countdown timer display
-const timerCardVariants = {
+const timerCardVariants: Variants = {
   hidden: { opacity: 0, scale: 0.90, y: 14 },
   visible: {
     opacity: 1,
@@ -73,22 +73,8 @@ const timerCardVariants = {
   },
 };
 
-// Action directive and instruction variants
-const actionDirectiveVariants = {
-  hidden: { opacity: 0, scale: 0.94, y: 10 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: {
-      duration: 0.5,
-      ease: [0.16, 1, 0.3, 1],
-    },
-  },
-};
-
 // Telemetry & flow chart cards
-const telemetryVariants = {
+const telemetryVariants: Variants = {
   hidden: { opacity: 0, scale: 0.95, y: 10 },
   visible: {
     opacity: 1,
@@ -102,7 +88,7 @@ const telemetryVariants = {
 };
 
 // Bottom controls variants
-const bottomControlsVariants = {
+const bottomControlsVariants: Variants = {
   hidden: { opacity: 0, scale: 0.96, y: 14 },
   visible: {
     opacity: 1,
@@ -230,6 +216,9 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
         if (
           saved &&
           saved.recipeId === recipe.id &&
+          saved.dose === dose &&
+          saved.ratio === ratio &&
+          saved.totalWater === totalWater &&
           savedAgeMs >= 0 &&
           savedAgeMs < MAX_RESUME_AGE_MS &&
           saved.currentStepIndex >= 0 &&
@@ -249,7 +238,7 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [recipe.id, scaledSteps.length]);
+  }, [recipe.id, dose, ratio, totalWater, scaledSteps.length]);
 
   const handleCompleteBrew = useCallback(() => {
     if (soundEnabled) playFinishChime();
@@ -337,6 +326,7 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
             className="w-10 h-10 -ml-1.5 rounded-full flex items-center justify-center text-[#f0eeeb]/40 hover:text-white hover:bg-white/5 active:scale-90 transition-all duration-500"
             style={{ transitionTimingFunction: 'var(--ease-spring)' }}
             title={t('brew.cancel')}
+            aria-label={t('brew.cancel')}
           >
             <ChevronLeft className="w-6 h-6 stroke-[2]" />
           </button>
@@ -365,6 +355,7 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
             className="w-9 h-9 rounded-full bg-white/[0.03] border border-white/[0.06] flex items-center justify-center text-[#f0eeeb]/40 hover:text-white active:scale-90 transition-all duration-500"
             style={{ transitionTimingFunction: 'var(--ease-spring)' }}
             title={soundEnabled ? t('brew.soundOn') : t('brew.soundMuted')}
+            aria-label={soundEnabled ? t('brew.soundOn') : t('brew.soundMuted')}
           >
             {soundEnabled ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4 text-slate-600" />}
           </button>
@@ -488,7 +479,10 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
               ) : isWaiting ? (
                 <span className="text-sky-400">● {language === 'zh' ? '滴濾中' : 'DRAWDOWN'}</span>
               ) : (
-                <span className="text-emerald-400">✓ {language === 'zh' ? '本段完成' : 'STEP DONE'}</span>
+                <span className="text-emerald-400">
+                  ✓ {language === 'zh' ? '本段完成' : 'STEP DONE'}
+                  {isOvertime && overtimeSec > 0 ? ` · ${t('brew.overtime').replace('{time}', formatTime(overtimeSec))}` : ''}
+                </span>
               )}
             </span>
             <span className="text-[11px] font-mono text-[#f0eeeb]/40">
@@ -509,6 +503,20 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
             fillProgress={serverFillProgress}
           />
         </motion.div>
+
+        {/* Up Next preview */}
+        {nextStep && (
+          <motion.div variants={telemetryVariants}>
+            <div className="py-2 px-3 rounded-xl bg-[#0f0e0c] border border-white/[0.04] flex items-center gap-2 text-xs font-medium">
+              <ChevronRight className="w-4 h-4 text-sky-400 shrink-0" />
+              <span className="text-[#f0eeeb]/50 shrink-0">{t('brew.upNext')}</span>
+              <span className="text-[#f0eeeb]/85 font-semibold truncate">{language === 'zh' ? nextStep.label : (nextStep.labelEn || nextStep.label)}</span>
+              {typeof nextStep.targetWeight === 'number' && (
+                <span className="ml-auto font-mono text-amber-400 font-bold shrink-0">→ {nextStep.targetWeight}g</span>
+              )}
+            </div>
+          </motion.div>
+        )}
 
         {/* Flow Rate Telemetry — Collapsed by default, reference data */}
         <motion.div variants={telemetryVariants}>

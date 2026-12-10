@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Download, Share2, Sun, Moon, Star, Sparkles } from 'lucide-react';
 import { BrewMethod } from '../types';
 import { useLanguage } from '../utils/i18n';
+import { useModalA11y } from '../utils/useModalA11y';
 
 export interface BrewPostcardData {
   recipeName: string;
@@ -80,11 +81,11 @@ async function renderPostcardBlob(data: BrewPostcardData, theme: PostcardTheme):
 
   // Top editorial eyebrow + date
   ctx.fillStyle = accent;
-  ctx.font = '700 24px ui-monospace, monospace';
+  ctx.font = '700 24px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText('DAILY POUR-OVER RITUAL', 120, 148);
 
   ctx.fillStyle = muted;
-  ctx.font = '600 24px ui-monospace, monospace';
+  ctx.font = '600 24px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'right';
   ctx.fillText(formatDateLabel(data.timestamp), canvas.width - 120, 148);
   ctx.textAlign = 'left';
@@ -143,19 +144,19 @@ async function renderPostcardBlob(data: BrewPostcardData, theme: PostcardTheme):
 
   // Method pill
   ctx.fillStyle = accent;
-  ctx.font = '700 24px ui-monospace, monospace';
+  ctx.font = '700 24px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
   ctx.fillText(data.method.toUpperCase(), canvas.width / 2, 535);
 
   // Main title (Bean or Recipe)
   ctx.fillStyle = ink;
-  ctx.font = '800 54px system-ui, -apple-system, sans-serif';
+  ctx.font = '800 54px "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
   const headline = data.beanName || data.recipeName;
   ctx.fillText(headline.slice(0, 26), canvas.width / 2, 608);
 
   // Subtitle
   ctx.fillStyle = muted;
-  ctx.font = '600 28px system-ui, -apple-system, sans-serif';
+  ctx.font = '600 28px "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
   const subtitle = data.beanName
     ? `${data.recipeName}${data.beanOrigin ? ` · ${data.beanOrigin}` : ''}`
     : `${data.ratio} · ${data.temp}°C`;
@@ -163,7 +164,7 @@ async function renderPostcardBlob(data: BrewPostcardData, theme: PostcardTheme):
 
   // Rating stars
   ctx.fillStyle = accent;
-  ctx.font = '700 36px system-ui, sans-serif';
+  ctx.font = '700 36px "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
   const stars = '★'.repeat(Math.max(1, Math.min(5, data.rating))) + '☆'.repeat(Math.max(0, 5 - data.rating));
   ctx.fillText(stars, canvas.width / 2, 725);
 
@@ -188,17 +189,17 @@ async function renderPostcardBlob(data: BrewPostcardData, theme: PostcardTheme):
   specs.forEach((spec, idx) => {
     const cx = 120 + colW * idx + colW / 2;
     ctx.fillStyle = muted;
-    ctx.font = '700 20px ui-monospace, monospace';
+    ctx.font = '700 20px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText(spec.label, cx, specBoxY + 54);
     ctx.fillStyle = idx === 1 ? accent : ink;
-    ctx.font = '800 38px ui-monospace, monospace';
+    ctx.font = '800 38px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText(spec.value, cx, specBoxY + 108);
   });
 
   // Flavor tags
   if (data.flavorNotes && data.flavorNotes.length > 0) {
     ctx.fillStyle = accent;
-    ctx.font = '600 24px system-ui, sans-serif';
+    ctx.font = '600 24px "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
     ctx.fillText(data.flavorNotes.slice(0, 4).join('  ·  '), canvas.width / 2, 995);
   }
 
@@ -206,7 +207,7 @@ async function renderPostcardBlob(data: BrewPostcardData, theme: PostcardTheme):
   if (data.notes) {
     ctx.fillStyle = ink;
     ctx.globalAlpha = 0.8;
-    ctx.font = 'italic 30px Georgia, serif';
+    ctx.font = 'italic 30px Georgia, "Noto Serif TC", serif';
     ctx.fillText(`“${data.notes.slice(0, 46)}”`, canvas.width / 2, 1075);
     ctx.globalAlpha = 1;
   }
@@ -219,7 +220,7 @@ async function renderPostcardBlob(data: BrewPostcardData, theme: PostcardTheme):
   ctx.stroke();
 
   ctx.fillStyle = muted;
-  ctx.font = '700 22px ui-monospace, monospace';
+  ctx.font = '700 22px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText('POUR-OVER COMPANION  ·  ARTISANAL BREW LOG', canvas.width / 2, 1236);
 
   return new Promise((resolve) => {
@@ -229,6 +230,7 @@ async function renderPostcardBlob(data: BrewPostcardData, theme: PostcardTheme):
 
 export const BrewPostcardModal: React.FC<BrewPostcardModalProps> = ({ data, onClose }) => {
   const { language } = useLanguage();
+  const dialogRef = useModalA11y(onClose);
   const [theme, setTheme] = useState<PostcardTheme>('paper');
   const [isExporting, setIsExporting] = useState(false);
 
@@ -288,7 +290,7 @@ export const BrewPostcardModal: React.FC<BrewPostcardModalProps> = ({ data, onCl
       aria-modal="true"
       className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto select-none"
     >
-      <div className="w-full max-w-sm bg-[#141311] border border-white/[0.08] rounded-3xl p-4 space-y-4 shadow-2xl">
+      <div ref={dialogRef} tabIndex={-1} aria-label={language === 'zh' ? '\u624b\u6c96\u660e\u4fe1\u7247' : 'Brew Postcard'} className="outline-none w-full max-w-sm bg-[#141311] border border-white/[0.08] rounded-3xl p-4 space-y-4 shadow-2xl">
         {/* Top Bar */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">

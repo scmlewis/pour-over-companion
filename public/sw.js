@@ -1,11 +1,16 @@
-const CACHE_NAME = 'hand-drip-v5';
-const IMAGE_CACHE_NAME = 'hand-drip-images-v5';
+const CACHE_NAME = 'hand-drip-v6';
+const IMAGE_CACHE_NAME = 'hand-drip-images-v6';
+const FONT_CACHE_NAME = 'hand-drip-fonts-v1';
+const FONT_ORIGINS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
   '/icon-192.svg',
-  '/icon-512.svg'
+  '/icon-512.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -21,7 +26,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME && key !== IMAGE_CACHE_NAME) {
+          if (key !== CACHE_NAME && key !== IMAGE_CACHE_NAME && key !== FONT_CACHE_NAME) {
             return caches.delete(key);
           }
         })
@@ -35,6 +40,26 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  // Stale-while-revalidate for Google Fonts so typography survives offline.
+  if (FONT_ORIGINS.includes(url.origin)) {
+    event.respondWith(
+      caches.open(FONT_CACHE_NAME).then((cache) =>
+        cache.match(event.request).then((cached) => {
+          const network = fetch(event.request)
+            .then((res) => {
+              if (res && (res.ok || res.type === 'opaque')) {
+                cache.put(event.request, res.clone());
+              }
+              return res;
+            })
+            .catch(() => cached || Response.error());
+          return cached || network;
+        })
+      )
+    );
+    return;
+  }
 
   const isSameOrigin = url.origin === self.location.origin;
   const isImage = /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(url.pathname);

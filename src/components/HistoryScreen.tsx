@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BrewLogEntry } from '../types';
 import { Download, Trash2, Star, Coffee, Edit3, RotateCcw, Search, GitCompareArrows } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, Variants } from 'motion/react';
 import { deleteBrewLog, exportLogsAsCSV } from '../utils/db';
 import { useLanguage } from '../utils/i18n';
 import { ScreenHeader } from './ScreenHeader';
@@ -16,12 +16,12 @@ interface HistoryScreenProps {
   onReBrew?: (log: BrewLogEntry) => void;
 }
 
-const listContainerVariants = {
+const listContainerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { staggerChildren: 0.06 } },
 };
 
-const listItemVariants = {
+const listItemVariants: Variants = {
   hidden: { opacity: 0, y: 12, filter: 'blur(4px)' },
   visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
 };
@@ -127,6 +127,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               <button
                 onClick={() => exportLogsAsCSV(logs)}
                 title="CSV"
+                aria-label={language === 'zh' ? '匯出 CSV' : 'Export CSV'}
                 className="p-2 rounded-full bg-[#141311] border border-white/[0.06] text-[#f0eeeb]/40 hover:text-amber-400 active:scale-90 transition-all duration-500"
                 style={{ transitionTimingFunction: 'var(--ease-spring)' }}
               >
@@ -137,6 +138,8 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                   setCompareMode(!compareMode);
                   setSelectedForCompare([]);
                 }}
+                aria-label={language === 'zh' ? '比較沖煮' : 'Compare brews'}
+                aria-pressed={compareMode}
                 className={`p-2 rounded-full border transition-all duration-300 ${
                   compareMode
                     ? 'bg-amber-500 text-[#0a0a08] border-amber-400'
@@ -321,6 +324,8 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                         {compareMode && (
                           <button
                             onClick={(e) => handleToggleCompare(log.id, e)}
+                            aria-label={language === 'zh' ? '選取比較' : 'Select for comparison'}
+                            aria-pressed={selectedForCompare.includes(log.id)}
                             className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all duration-300 shrink-0 ${
                               selectedForCompare.includes(log.id)
                                 ? 'bg-amber-500 border-amber-400'
@@ -353,6 +358,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                       <button
                         type="button"
                         onClick={(e) => confirmDelete(log.id, e)}
+                        aria-label={language === 'zh' ? '刪除紀錄' : 'Delete record'}
                         className="p-1.5 rounded-lg text-[#f0eeeb]/25 hover:text-rose-400 hover:bg-rose-500/10 active:scale-90 transition-all duration-500"
                         style={{ transitionTimingFunction: 'var(--ease-spring)' }}
                       >
@@ -367,6 +373,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                           }}
                           className="p-1.5 rounded-lg text-[#f0eeeb]/25 hover:text-amber-400 hover:bg-amber-500/10 active:scale-90 transition-all duration-500"
                           title={language === 'zh' ? '再次沖煮' : 'Brew Again'}
+                          aria-label={language === 'zh' ? '再次沖煮' : 'Brew Again'}
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                         </button>
