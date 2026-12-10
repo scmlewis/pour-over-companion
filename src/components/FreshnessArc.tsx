@@ -1,6 +1,8 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { BeanInfo } from '../types';
 import { useLanguage } from '../utils/i18n';
+import { EASE_OUT_EXPO } from '../utils/motion';
 
 export interface BeanVisualTheme {
   accentHex: string;
@@ -98,12 +100,11 @@ export const FreshnessArc: React.FC<FreshnessArcProps> = ({ roastDate, compact =
     days < 5 ? 'degassing' : days <= 21 ? 'peak' : 'mellow';
 
   const progress = Math.min(1, days / 28);
-  // Arc path length ~ 44 units
   const arcLen = 44;
   const dashOffset = arcLen * (1 - progress);
 
   const stageColor =
-    stage === 'peak' ? '#34d399' : stage === 'degassing' ? '#fbbf24' : '#94a3b8';
+    stage === 'peak' ? '#34d399' : stage === 'degassing' ? '#fbbf24' : '#a8a29e';
 
   const stageText =
     stage === 'peak'
@@ -118,22 +119,28 @@ export const FreshnessArc: React.FC<FreshnessArcProps> = ({ roastDate, compact =
         <path
           d="M 4,17 A 14,14 0 0,1 32,17"
           fill="none"
-          stroke="rgba(255,255,255,0.1)"
+          stroke="rgba(255,248,235,0.1)"
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <path
+        <motion.path
           d="M 4,17 A 14,14 0 0,1 32,17"
           fill="none"
           stroke={stageColor}
           strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray={arcLen}
-          strokeDashoffset={dashOffset}
+          initial={{ strokeDashoffset: arcLen }}
+          animate={{ strokeDashoffset: dashOffset }}
+          transition={{ duration: 0.75, ease: EASE_OUT_EXPO }}
+          style={stage === 'peak' ? { filter: 'drop-shadow(0 0 3px rgba(52, 211, 153, 0.55))' } : undefined}
         />
       </svg>
-      <span className="font-bold" style={{ color: stageColor }}>
-        D{days} · {stageText}
+      <span className="font-bold inline-flex items-center gap-1 tabular-nums" style={{ color: stageColor }}>
+        {stage === 'peak' && (
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+        )}
+        <span>D{days} · {stageText}</span>
       </span>
     </div>
   );

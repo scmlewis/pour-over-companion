@@ -12,13 +12,17 @@
   --color-surface-0: #0a0a08;
   --color-surface-1: #0f0e0c;
   --color-surface-2: #141311;
-  --color-surface-3: #1a1816;
-  --color-surface-4: #201e1c;
+  --color-surface-3: #1b1916;
+  --color-surface-4: #24211d;
 
-  --color-bezel-outer: rgba(255, 255, 255, 0.04);
-  --color-bezel-inner: rgba(255, 255, 255, 0.02);
-  --color-bezel-border: rgba(255, 255, 255, 0.06);
-  --color-bezel-highlight: rgba(255, 255, 255, 0.08);
+  --color-accent: #f59e0b;
+  --color-accent-bright: #fbbf24;
+  --color-accent-warm: #ea580c;
+
+  --color-bezel-outer: rgba(255, 248, 235, 0.035);
+  --color-bezel-inner: rgba(255, 248, 235, 0.02);
+  --color-bezel-border: rgba(255, 248, 235, 0.065);
+  --color-bezel-highlight: rgba(255, 248, 235, 0.09);
 }
 
 @layer base {
@@ -33,11 +37,21 @@
 
   body {
     background-color: var(--color-surface-0);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245, 158, 11, 0.065), transparent 65%),
+      radial-gradient(ellipse 60% 40% at 100% 100%, rgba(217, 119, 6, 0.04), transparent 60%);
+    background-attachment: fixed;
     color: #f0eeeb;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
+  }
+
+  /* Accessible keyboard focus indicator */
+  :focus-visible {
+    outline: 2px solid rgba(251, 191, 36, 0.75);
+    outline-offset: 2px;
   }
 
   /* Selection color */
@@ -129,45 +143,50 @@ body::after {
    DOUBLE-BEZEL (DOPPELRAND) NESTING SYSTEM
    ============================================ */
 
-/* Outer Shell — the machined aluminum tray */
+/* Outer Shell — the machined dark anodized tray */
 .bezel-outer {
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: linear-gradient(180deg, rgba(255, 248, 235, 0.045) 0%, rgba(255, 248, 235, 0.015) 100%);
+  border: 1px solid rgba(255, 248, 235, 0.065);
   border-radius: calc(1.5rem + 4px);
   padding: 4px;
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.3),
-    0 4px 16px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 8px 24px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 248, 235, 0.07);
 }
 
-/* Inner Core — the glass plate */
+/* Inner Core — the obsidian glass plate */
 .bezel-inner {
-  background: #141311;
+  background: linear-gradient(180deg, #161411 0%, #11100e 100%);
   border-radius: 1.5rem;
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.04),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.2);
+    inset 0 1px 1px rgba(255, 248, 235, 0.05),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.25);
 }
 
-/* Card Variant — slightly elevated */
+/* Card Variant — slightly elevated with warm top-edge refraction */
 .bezel-card {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: linear-gradient(180deg, rgba(255, 248, 235, 0.04) 0%, rgba(255, 248, 235, 0.012) 100%);
+  border: 1px solid rgba(255, 248, 235, 0.06);
   border-radius: calc(1.5rem + 4px);
   padding: 4px;
   box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.3),
-    0 8px 24px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    0 2px 4px rgba(0, 0, 0, 0.35),
+    0 10px 28px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 248, 235, 0.06);
+  transition: border-color 0.35s var(--ease-spring), box-shadow 0.35s var(--ease-spring), transform 0.35s var(--ease-spring);
+}
+
+.bezel-card:hover {
+  border-color: rgba(251, 191, 36, 0.14);
 }
 
 .bezel-card > * {
-  background: #121110;
+  background: linear-gradient(180deg, #151310 0%, #11100d 100%);
   border-radius: 1.5rem;
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.03),
-    inset 0 -1px 3px rgba(0, 0, 0, 0.25);
+    inset 0 1px 0 rgba(255, 248, 235, 0.045),
+    inset 0 -1px 3px rgba(0, 0, 0, 0.3);
 }
 
 /* ============================================
@@ -176,6 +195,7 @@ body::after {
 
 .btn-primary {
   position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -183,34 +203,53 @@ body::after {
   width: 100%;
   padding: 0.875rem 1.25rem;
   border-radius: 100px;
-  background: linear-gradient(135deg, #f59e0b, #f97316);
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #ea580c 100%);
   color: #0a0a08;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 0.875rem;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
   box-shadow:
-    0 4px 16px rgba(245, 158, 11, 0.25),
-    0 1px 2px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transition: all 0.5s var(--ease-spring);
+    0 6px 20px rgba(245, 158, 11, 0.28),
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.35s var(--ease-spring), box-shadow 0.35s var(--ease-spring), filter 0.35s var(--ease-spring);
   min-height: 54px;
 }
 
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.7s var(--ease-spring-heavy);
+  pointer-events: none;
+}
+
+.btn-primary:hover::before {
+  transform: translateX(120%);
+}
+
 .btn-primary:active {
-  transform: scale(0.97);
+  transform: scale(0.975) translateY(1px);
   box-shadow:
-    0 2px 8px rgba(245, 158, 11, 0.2),
-    0 1px 2px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    0 2px 10px rgba(245, 158, 11, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #fbbf24, #fb923c);
+  filter: brightness(1.06);
   box-shadow:
-    0 6px 24px rgba(245, 158, 11, 0.35),
-    0 2px 4px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    0 8px 28px rgba(245, 158, 11, 0.38),
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
 /* The nested icon circle inside the button */
@@ -459,6 +498,50 @@ body::after {
   animation: spiralTrace 2.8s ease-in-out infinite;
 }
 
+@keyframes liquidWave {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes dripImpactRipple {
+  0% {
+    rx: 2;
+    ry: 0.6;
+    opacity: 0.85;
+  }
+  100% {
+    rx: 18;
+    ry: 2.8;
+    opacity: 0;
+  }
+}
+
+@keyframes kettleTilt {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-3deg) translateY(1px);
+  }
+}
+
+.animate-liquid-wave {
+  animation: liquidWave 2.2s linear infinite;
+}
+
+.animate-drip-ripple {
+  animation: dripImpactRipple 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-kettle-tilt {
+  animation: kettleTilt 3.2s ease-in-out infinite;
+  transform-origin: 108px 10px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-steam-rise,
   .animate-steam-rise-delayed,
@@ -469,7 +552,10 @@ body::after {
   .animate-coffee-drip,
   .animate-burr-spin,
   .animate-burr-spin-reverse,
-  .animate-radar-wave {
+  .animate-radar-wave,
+  .animate-liquid-wave,
+  .animate-drip-ripple,
+  .animate-kettle-tilt {
     animation: none !important;
   }
 }

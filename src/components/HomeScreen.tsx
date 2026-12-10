@@ -9,6 +9,7 @@ import { CustomBeanModal } from './CustomBeanModal';
 import { FreshnessArc, getBeanVisualTheme } from './FreshnessArc';
 import { useLanguage } from '../utils/i18n';
 import { toggleFavorite, getFavoriteIds } from '../utils/db';
+import { SPRING_SNAPPY, SPRING_BOUNCY, EASE_OUT_EXPO } from '../utils/motion';
 
 interface HomeScreenProps {
   logs: BrewLogEntry[];
@@ -30,17 +31,16 @@ const containerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.1, delayChildren: 0.05 },
+    transition: { staggerChildren: 0.07, delayChildren: 0.03 },
   },
 };
 
 const sectionVariants: Variants = {
-  hidden: { opacity: 0, y: 20, filter: 'blur(4px)' },
+  hidden: { opacity: 0, y: 16 },
   visible: {
     opacity: 1,
     y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
+    transition: { duration: 0.48, ease: EASE_OUT_EXPO },
   },
 };
 
@@ -204,36 +204,37 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             )}
           </button>
 
-          <div className="flex items-center p-0.5 rounded-full bg-[#141311] border border-white/[0.06]">
-            <button
-              onClick={() => setLanguage('zh')}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-500 ${
-                language === 'zh'
-                  ? 'bg-amber-500 text-[#0a0a08]'
-                  : 'text-[#f0eeeb]/40 hover:text-[#f0eeeb]/70'
-              }`}
-              style={{ transitionTimingFunction: 'var(--ease-spring)' }}
-            >
-              中
-            </button>
-            <button
-              onClick={() => setLanguage('en')}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-500 ${
-                language === 'en'
-                  ? 'bg-amber-500 text-[#0a0a08]'
-                  : 'text-[#f0eeeb]/40 hover:text-[#f0eeeb]/70'
-              }`}
-              style={{ transitionTimingFunction: 'var(--ease-spring)' }}
-            >
-              EN
-            </button>
+          <div className="flex items-center p-0.5 rounded-full bg-[#141311] border border-white/[0.07]">
+            {(['zh', 'en'] as const).map((lang) => {
+              const isActive = language === lang;
+              return (
+                <button
+                  key={lang}
+                  onClick={() => setLanguage(lang)}
+                  className={`relative px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors duration-200 ${
+                    isActive
+                      ? 'text-[#0a0a08]'
+                      : 'text-[#f0eeeb]/45 hover:text-[#f0eeeb]/75'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="home-lang-pill"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 shadow-[0_1px_8px_rgba(245,158,11,0.35)]"
+                    />
+                  )}
+                  <span className="relative z-10">{lang === 'zh' ? '中' : 'EN'}</span>
+                </button>
+              );
+            })}
           </div>
 
         </div>
       </motion.div>
 
       {/* 2. Recipe Carousel Hero */}
-      <motion.div variants={sectionVariants} className="space-y-2" whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} initial={{ opacity: 0, y: 20 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+      <motion.div variants={sectionVariants} className="space-y-2">
         <div className="eyebrow mb-3">
           <Sparkles className="w-3 h-3" />
           <span>{language === 'zh' ? '當前沖煮食譜' : 'ACTIVE BREW PROFILE'}</span>
@@ -303,20 +304,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </div>
                   </div>
 
-                  <button
+                  <motion.button
+                    whileTap={{ scale: 0.82 }}
+                    transition={SPRING_BOUNCY}
                     onClick={(e) => handleToggleFavorite(recipe.id, e)}
                     aria-label={language === 'zh' ? '加入收藏' : 'Toggle favorite'}
                     aria-pressed={favoriteIds.has(recipe.id)}
-                    className="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-black/60 backdrop-blur-xl border border-white/[0.08] flex items-center justify-center active:scale-90 transition-all duration-300 pointer-events-auto"
+                    className="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-black/60 backdrop-blur-xl border border-white/[0.1] flex items-center justify-center pointer-events-auto"
                   >
                     <Star
-                      className={`w-4 h-4 ${
+                      className={`w-4 h-4 transition-all duration-200 ${
                         favoriteIds.has(recipe.id)
-                          ? 'fill-amber-400 text-amber-400'
-                          : 'text-white/40 hover:text-white/60'
+                          ? 'fill-amber-400 text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.65)]'
+                          : 'text-white/45 hover:text-white/75'
                       }`}
                     />
-                  </button>
+                  </motion.button>
                 </div>
 
                 {/* Hero Card Body — nested in double-bezel outer */}
@@ -391,7 +394,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </motion.div>
 
       {/* 3. Primary Action Grid — 2x2 Asymmetric Bento */}
-      <motion.div variants={sectionVariants} className="grid grid-cols-2 gap-3" whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} initial={{ opacity: 0, y: 20 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}>
+      <motion.div variants={sectionVariants} className="grid grid-cols-2 gap-3">
         {/* Browse Recipes */}
         <motion.button
           whileHover={{ y: -3 }}

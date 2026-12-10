@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { BrewLogEntry } from '../types';
 import { Download, Trash2, Star, Coffee, Edit3, RotateCcw, Search, GitCompareArrows } from 'lucide-react';
-import { motion, Variants } from 'motion/react';
+import { motion, AnimatePresence, Variants } from 'motion/react';
 import { deleteBrewLog, exportLogsAsCSV } from '../utils/db';
 import { useLanguage } from '../utils/i18n';
 import { ScreenHeader } from './ScreenHeader';
 import { BrewComparisonModal } from './BrewComparisonModal';
+import { SPRING_SNAPPY, EASE_OUT_EXPO } from '../utils/motion';
 
 interface HistoryScreenProps {
   logs: BrewLogEntry[];
@@ -22,8 +23,8 @@ const listContainerVariants: Variants = {
 };
 
 const listItemVariants: Variants = {
-  hidden: { opacity: 0, y: 12, filter: 'blur(4px)' },
-  visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
+  hidden: { opacity: 0, y: 12 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE_OUT_EXPO } },
 };
 
 export const HistoryScreen: React.FC<HistoryScreenProps> = ({
@@ -250,20 +251,29 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             { value: '7d', label: language === 'zh' ? '7天' : '7 Days' },
             { value: '30d', label: language === 'zh' ? '30天' : '30 Days' },
             { value: '90d', label: language === 'zh' ? '90天' : '90 Days' },
-          ].map((range) => (
-            <button
-              key={range.value}
-              onClick={() => setFilterDateRange(range.value as typeof filterDateRange)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-all duration-500 ${
-                filterDateRange === range.value
-                  ? 'bg-amber-500 text-[#0a0a08]'
-                  : 'bg-[#141311] text-[#f0eeeb]/40 border border-white/[0.04]'
-              }`}
-              style={{ transitionTimingFunction: 'var(--ease-spring)' }}
-            >
-              {range.label}
-            </button>
-          ))}
+          ].map((range) => {
+            const isActive = filterDateRange === range.value;
+            return (
+              <button
+                key={range.value}
+                onClick={() => setFilterDateRange(range.value as typeof filterDateRange)}
+                className={`relative px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors duration-200 whitespace-nowrap ${
+                  isActive
+                    ? 'text-[#0a0a08]'
+                    : 'bg-[#141311] text-[#f0eeeb]/45 hover:text-[#f0eeeb]/75 border border-white/[0.05]'
+                }`}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="history-date-pill"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 shadow-[0_2px_8px_rgba(245,158,11,0.3)]"
+                  />
+                )}
+                <span className="relative z-10">{range.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Logs List */}
@@ -438,16 +448,24 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
       </div>
 
       {/* Compare Action Button */}
-      {compareMode && selectedForCompare.length === 2 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
-          <button
-            onClick={() => setShowComparison(true)}
-            className="px-6 py-3 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-[#0a0a08] font-black text-sm shadow-lg active:scale-95 transition-all"
+      <AnimatePresence>
+        {compareMode && selectedForCompare.length === 2 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.92 }}
+            transition={SPRING_SNAPPY}
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40"
           >
-            {language === 'zh' ? '比較這兩杯' : 'Compare These Brews'}
-          </button>
-        </div>
-      )}
+            <button
+              onClick={() => setShowComparison(true)}
+              className="px-6 py-3 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 text-[#0a0a08] font-black text-sm shadow-[0_8px_28px_rgba(245,158,11,0.4)] active:scale-95 transition-transform"
+            >
+              {language === 'zh' ? '比較這兩杯' : 'Compare These Brews'}
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Brew Comparison Modal */}
       {showComparison && selectedForCompare.length === 2 && (() => {

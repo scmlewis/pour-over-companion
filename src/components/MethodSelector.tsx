@@ -4,6 +4,7 @@ import { motion, Variants } from 'motion/react';
 import { Recipe } from '../types';
 import { useLanguage } from '../utils/i18n';
 import { ScreenHeader } from './ScreenHeader';
+import { SPRING_SNAPPY, EASE_OUT_EXPO } from '../utils/motion';
 
 interface MethodSelectorProps {
   recipes: Recipe[];
@@ -16,12 +17,12 @@ interface MethodSelectorProps {
 
 const listVariants: Variants = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.06 } },
+  visible: { opacity: 1, transition: { staggerChildren: 0.055 } },
 };
 
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 12, filter: 'blur(4px)' },
-  visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+  hidden: { opacity: 0, y: 12 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.42, ease: EASE_OUT_EXPO } },
 };
 
 export const MethodSelector: React.FC<MethodSelectorProps> = ({
@@ -68,14 +69,14 @@ export const MethodSelector: React.FC<MethodSelectorProps> = ({
                 key={recipe.id}
                 variants={itemVariants}
                 whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.985 }}
+                transition={SPRING_SNAPPY}
                 onClick={() => handleCardClick(recipe)}
-                className={`cursor-pointer transition-all duration-500 relative ${
+                className={`cursor-pointer transition-all duration-300 relative ${
                   isSelected
-                    ? 'bezel-card ring-1 ring-amber-500/30'
-                    : 'bezel-card hover:ring-1 hover:ring-white/[0.08]'
+                    ? 'bezel-card ring-1 ring-amber-400/50 shadow-[0_8px_28px_rgba(245,158,11,0.12)]'
+                    : 'bezel-card hover:ring-1 hover:ring-white/[0.1]'
                 }`}
-                style={{ transitionTimingFunction: 'var(--ease-spring)' }}
               >
                 <div className="p-4 space-y-3">
                   <div className="flex items-start justify-between mb-1">

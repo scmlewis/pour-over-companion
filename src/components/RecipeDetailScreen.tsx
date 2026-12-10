@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { MessageCircle, RefreshCw, Sparkles, Droplets, Coffee, Info, Lightbulb, ChevronDown, CheckCircle2, AlertCircle } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { recipeInsights, defaultInsight } from '../data/recipeInsights';
 import { Recipe, BeanInfo, AppliedAdjustment } from '../types';
 import { useLanguage } from '../utils/i18n';
 import { grindSizes } from '../data/grindSizes';
 import { ScreenHeader } from './ScreenHeader';
+import { SPRING_SNAPPY, EASE_OUT_EXPO, staggerContainer, staggerItem } from '../utils/motion';
 
 interface RecipeDetailScreenProps {
   recipe: Recipe;
@@ -52,6 +54,14 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
 
   const calculatedWater = Math.round(dose * activeRatioConfig.multiplier);
 
+  // Dynamic temperature gauge geometry (maps 80°C–98°C onto a 180° semicircular arc)
+  const tempRatio = Math.max(0.08, Math.min(1, (recipe.temp - 80) / 18));
+  const gaugeRadius = 19;
+  const gaugeArcLen = Math.PI * gaugeRadius;
+  const tempAngleRad = Math.PI * (1 - tempRatio);
+  const tempDotX = 25 + gaugeRadius * Math.cos(tempAngleRad);
+  const tempDotY = 26 - gaugeRadius * Math.sin(tempAngleRad);
+
   const handleShareWhatsApp = () => {
     const recipeName = language === 'zh' ? recipe.name : (recipe.nameEn || recipe.name);
     const recipeGrind = language === 'zh' ? recipe.grind : (recipe.grindEn || recipe.grind);
@@ -63,7 +73,12 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
   };
 
   return (
-    <div className="w-full flex-1 flex flex-col justify-between pb-6 pt-1 select-none space-y-5 font-sans text-[#f0eeeb]">
+    <motion.div
+      variants={staggerContainer}
+      initial="hidden"
+      animate="visible"
+      className="w-full flex-1 flex flex-col justify-between pb-6 pt-1 select-none space-y-5 font-sans text-[#f0eeeb]"
+    >
       <div>
         {/* Top Header */}
         <ScreenHeader
@@ -96,23 +111,23 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
         </div>
 
         {/* Ratio & Weight Card — Double-Bezel */}
-        <div className="bezel-card mb-4">
+        <motion.div variants={staggerItem} className="bezel-card mb-4">
           <div className="p-4 space-y-3">
-            <div className="grid grid-cols-3 divide-x divide-white/[0.05] text-center">
+            <div className="grid grid-cols-3 divide-x divide-white/[0.06] text-center tabular-nums">
               <div className="px-2">
-                <div className="text-[11px] text-[#f0eeeb]/40 font-medium">{t('prep.coffeeGround')}</div>
+                <div className="text-[11px] text-[#f0eeeb]/45 font-medium">{t('prep.coffeeGround')}</div>
                 <div className="text-2xl font-extrabold text-white font-mono tracking-tight mt-0.5">
-                  {dose} <span className="text-xs font-normal text-[#f0eeeb]/40">g</span>
+                  {dose} <span className="text-xs font-normal text-[#f0eeeb]/45">g</span>
                 </div>
               </div>
               <div className="px-2">
-                <div className="text-[11px] text-[#f0eeeb]/40 font-medium">{t('prep.totalWater')}</div>
+                <div className="text-[11px] text-[#f0eeeb]/45 font-medium">{t('prep.totalWater')}</div>
                 <div className="text-2xl font-extrabold text-amber-400 font-mono tracking-tight mt-0.5">
-                  {calculatedWater} <span className="text-xs font-normal text-[#f0eeeb]/40">g</span>
+                  {calculatedWater} <span className="text-xs font-normal text-[#f0eeeb]/45">g</span>
                 </div>
               </div>
               <div className="px-2">
-                <div className="text-[11px] text-[#f0eeeb]/40 font-medium">{t('prep.ratio')}</div>
+                <div className="text-[11px] text-[#f0eeeb]/45 font-medium">{t('prep.ratio')}</div>
                 <div className="text-2xl font-extrabold text-white font-mono tracking-tight mt-0.5">
                   {selectedRatio}
                 </div>
@@ -120,50 +135,67 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
             </div>
 
             <div className="pt-2 border-t border-white/[0.05]">
-              <div className="text-[10px] font-mono text-[#f0eeeb]/40 mb-1.5 flex items-center justify-between">
+              <div className="text-[10px] font-mono text-[#f0eeeb]/45 mb-1.5 flex items-center justify-between">
                 <span>{language === 'zh' ? '風味濃度比調校：' : 'Ratio Calibration:'}</span>
                 <span className="text-amber-400 font-semibold">{activeRatioConfig.label}</span>
               </div>
               <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                {ratioPresets.map((preset) => (
-                  <button
-                    key={preset.ratio}
-                    onClick={() => setSelectedRatio(preset.ratio)}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold whitespace-nowrap transition-all duration-500 ${
-                      selectedRatio === preset.ratio
-                        ? 'bg-amber-500 text-[#0a0a08]'
-                        : 'bg-white/[0.03] text-[#f0eeeb]/40 hover:text-[#f0eeeb]/70 border border-white/[0.05]'
-                    }`}
-                    style={{ transitionTimingFunction: 'var(--ease-spring)' }}
-                  >
-                    {preset.ratio}
-                  </button>
-                ))}
+                {ratioPresets.map((preset) => {
+                  const isActive = selectedRatio === preset.ratio;
+                  return (
+                    <button
+                      key={preset.ratio}
+                      onClick={() => setSelectedRatio(preset.ratio)}
+                      className={`relative px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold whitespace-nowrap transition-colors duration-200 ${
+                        isActive
+                          ? 'text-[#0a0a08]'
+                          : 'bg-white/[0.03] text-[#f0eeeb]/45 hover:text-[#f0eeeb]/75 border border-white/[0.05]'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.div
+                          layoutId="recipe-ratio-pill"
+                          transition={SPRING_SNAPPY}
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 shadow-[0_2px_10px_rgba(245,158,11,0.3)]"
+                        />
+                      )}
+                      <span className="relative z-10">{preset.ratio}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* 4 Animated Parameter Cards — Double-Bezel */}
-        <div className="grid grid-cols-2 gap-3 mb-4">
-          {/* Water Temp */}
+        <motion.div variants={staggerItem} className="grid grid-cols-2 gap-3 mb-4">
+          {/* Water Temp — Dynamic Arc Gauge */}
           <div className="bezel-card group">
             <div className="p-4 space-y-2">
-              <div className="flex items-center justify-between text-xs text-[#f0eeeb]/40">
+              <div className="flex items-center justify-between text-xs text-[#f0eeeb]/45">
                 <span className="font-semibold">{t('methods.temp')}</span>
                 <span className="text-[10px] text-amber-500 font-mono font-bold">OPTIMAL</span>
               </div>
               <div className="flex items-center justify-between">
-                <div className="text-2xl font-extrabold font-mono text-white">
-                  {recipe.temp} <span className="text-sm font-normal text-[#f0eeeb]/40">°C</span>
+                <div className="text-2xl font-extrabold font-mono text-white tabular-nums">
+                  {recipe.temp} <span className="text-sm font-normal text-[#f0eeeb]/45">°C</span>
                 </div>
                 <div className="w-12 h-10 relative flex items-center justify-center">
-                  <svg viewBox="0 0 50 30" className="w-full h-full">
-                    <path d="M 6,26 A 19,19 0 0,1 44,26" className="stroke-white/[0.06] fill-none stroke-[3.5] stroke-linecap-round" />
-                    <path d="M 6,26 A 19,19 0 0,1 36,11" className="stroke-amber-400 fill-none stroke-[3.5] stroke-linecap-round animate-gauge-glow" />
-                    <circle cx="25" cy="26" r="2.5" className="fill-[#f0eeeb]/30" />
-                    <circle cx="36" cy="11" r="2" className="fill-amber-300 animate-ping" />
-                    <circle cx="36" cy="11" r="2" className="fill-amber-400" />
+                  <svg viewBox="0 0 50 32" className="w-full h-full overflow-visible" aria-hidden="true">
+                    <path d="M 6,26 A 19,19 0 0,1 44,26" className="stroke-white/[0.08] fill-none stroke-[3.5]" strokeLinecap="round" />
+                    <motion.path
+                      d="M 6,26 A 19,19 0 0,1 44,26"
+                      className="stroke-amber-400 fill-none stroke-[3.5] animate-gauge-glow"
+                      strokeLinecap="round"
+                      strokeDasharray={gaugeArcLen}
+                      initial={{ strokeDashoffset: gaugeArcLen }}
+                      animate={{ strokeDashoffset: gaugeArcLen * (1 - tempRatio) }}
+                      transition={{ duration: 0.85, ease: EASE_OUT_EXPO }}
+                    />
+                    <circle cx="25" cy="26" r="2" className="fill-[#f0eeeb]/25" />
+                    <circle cx={tempDotX} cy={tempDotY} r="3.2" className="fill-amber-300/35" />
+                    <circle cx={tempDotX} cy={tempDotY} r="2" className="fill-amber-300" />
                   </svg>
                 </div>
               </div>
@@ -173,7 +205,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
           {/* Grind Size */}
           <div className="bezel-card group">
             <div className="p-4 space-y-2">
-              <div className="flex items-center justify-between text-xs text-[#f0eeeb]/40">
+              <div className="flex items-center justify-between text-xs text-[#f0eeeb]/45">
                 <span className="font-semibold">{t('recipe.grind')}</span>
                 <span className="text-[10px] text-amber-500 font-mono font-bold">BURR</span>
               </div>
@@ -181,16 +213,16 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
                 <div className="text-base font-extrabold text-white font-sans truncate">
                   {language === 'zh' ? recipe.grind : (grindSizes[recipe.grind]?.labelEn || recipe.grindEn || recipe.grind)}
                 </div>
-                <div className="w-10 h-10 relative flex items-center justify-center">
-                  <svg viewBox="0 0 40 40" className="w-full h-full">
-                    <circle cx="20" cy="20" r="17" className="stroke-white/[0.06] fill-none stroke-[1.5]" />
+                <div className="w-10 h-10 relative flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 40 40" className="w-full h-full" aria-hidden="true">
+                    <circle cx="20" cy="20" r="17" className="stroke-white/[0.08] fill-none stroke-[1.4]" />
                     <g className="animate-burr-spin">
-                      <circle cx="20" cy="20" r="11" className="stroke-amber-500 fill-none stroke-[1.8] stroke-dasharray-[4,3]" />
+                      <circle cx="20" cy="20" r="12" className="stroke-amber-400 fill-none stroke-[2]" strokeDasharray="3.5 2.8" />
                     </g>
                     <g className="animate-burr-spin-reverse">
-                      <circle cx="20" cy="20" r="6" className="stroke-[#f0eeeb]/20 fill-none stroke-[1.2] stroke-dasharray-[3,2]" />
+                      <circle cx="20" cy="20" r="6.5" className="stroke-[#f0eeeb]/30 fill-none stroke-[1.4]" strokeDasharray="2.5 2" />
                     </g>
-                    <circle cx="20" cy="20" r="2" className="fill-amber-400" />
+                    <circle cx="20" cy="20" r="2.2" className="fill-amber-400" />
                   </svg>
                 </div>
               </div>
@@ -200,19 +232,19 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
           {/* Pour Stages */}
           <div className="bezel-card group">
             <div className="p-4 space-y-2">
-              <div className="flex items-center justify-between text-xs text-[#f0eeeb]/40">
+              <div className="flex items-center justify-between text-xs text-[#f0eeeb]/45">
                 <span className="font-semibold">{t('recipe.stages')}</span>
                 <span className="text-[10px] text-amber-500 font-mono font-bold">PULSES</span>
               </div>
               <div className="flex items-center justify-between">
-                <div className="text-2xl font-extrabold font-mono text-white">
-                  {recipe.stagesCount} <span className="text-xs font-normal text-[#f0eeeb]/40">{language === 'zh' ? '段' : 'stages'}</span>
+                <div className="text-2xl font-extrabold font-mono text-white tabular-nums">
+                  {recipe.stagesCount} <span className="text-xs font-normal text-[#f0eeeb]/45">{language === 'zh' ? '段' : 'stages'}</span>
                 </div>
-                <div className="w-10 h-10 relative flex items-center justify-center">
-                  <svg viewBox="0 0 40 40" className="w-full h-full">
-                    <circle cx="20" cy="20" r="16" className="stroke-amber-400/40 fill-none stroke-[1.2] animate-radar-wave" />
-                    <circle cx="20" cy="20" r="15" className="stroke-white/[0.06] fill-none stroke-[1.2]" />
-                    <circle cx="20" cy="20" r="9" className="stroke-amber-500 fill-none stroke-[1.5]" />
+                <div className="w-10 h-10 relative flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 40 40" className="w-full h-full" aria-hidden="true">
+                    <circle cx="20" cy="20" r="16" className="stroke-amber-400/45 fill-none stroke-[1.2] animate-radar-wave" />
+                    <circle cx="20" cy="20" r="15" className="stroke-white/[0.08] fill-none stroke-[1.2]" />
+                    <circle cx="20" cy="20" r="9.5" className="stroke-amber-500/80 fill-none stroke-[1.5]" />
                     <circle cx="20" cy="20" r="3" className="fill-amber-400 animate-pulse" />
                   </svg>
                 </div>
@@ -223,28 +255,28 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
           {/* Target Time */}
           <div className="bezel-card group">
             <div className="p-4 space-y-2">
-              <div className="flex items-center justify-between text-xs text-[#f0eeeb]/40">
+              <div className="flex items-center justify-between text-xs text-[#f0eeeb]/45">
                 <span className="font-semibold">{t('recipe.targetTime')}</span>
                 <span className="text-[10px] text-amber-500 font-mono font-bold">TIME</span>
               </div>
               <div className="flex items-center justify-between">
-                <div className="text-sm font-extrabold font-mono text-white">
+                <div className="text-sm font-extrabold font-mono text-white tabular-nums">
                   {recipe.targetTimeRange}
                 </div>
-                <div className="w-10 h-10 relative flex items-center justify-center overflow-hidden">
-                  <svg viewBox="0 0 40 40" className="w-full h-full">
-                    <polygon points="9,6 31,6 23,20 17,20" className="stroke-[#f0eeeb]/30 fill-none stroke-[1.6] stroke-linejoin-round" />
-                    <line x1="13" y1="11" x2="27" y2="11" className="stroke-amber-700/50 stroke-[1.2] stroke-dasharray-[2,1]" />
+                <div className="w-10 h-10 relative flex items-center justify-center overflow-hidden shrink-0">
+                  <svg viewBox="0 0 40 40" className="w-full h-full" aria-hidden="true">
+                    <polygon points="9,6 31,6 23,20 17,20" className="stroke-[#f0eeeb]/35 fill-white/[0.02] stroke-[1.5]" strokeLinejoin="round" />
+                    <line x1="13" y1="11" x2="27" y2="11" className="stroke-amber-600/60 stroke-[1.2]" strokeDasharray="2 1" />
                     <g className="animate-coffee-drip">
-                      <circle cx="20" cy="22" r="1.6" className="fill-amber-400" />
+                      <circle cx="20" cy="22" r="1.7" className="fill-amber-400" />
                     </g>
-                    <line x1="16" y1="36" x2="24" y2="36" className="stroke-[#f0eeeb]/15 stroke-[1.2] stroke-linecap-round" />
+                    <line x1="15" y1="36" x2="25" y2="36" className="stroke-[#f0eeeb]/20 stroke-[1.4]" strokeLinecap="round" />
                   </svg>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {grindSizes[recipe.grind] && (
           <div className="mb-4 p-3 rounded-2xl bg-amber-500/5 border border-amber-500/10">
@@ -277,60 +309,72 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
           </div>
         </div>
 
-        {/* Why This Recipe — Expandable */}
-        <div className="bezel-card mb-4">
-          <button
-            onClick={() => setShowInsights(!showInsights)}
-            className="w-full p-4 flex items-center justify-between text-left"
-          >
-            <div className="flex items-center gap-2">
-              <Lightbulb className="w-4 h-4 text-amber-400" />
-              <span className="text-xs font-bold text-amber-400">{language === 'zh' ? '為什麼選這道食譜' : 'Why This Recipe'}</span>
-            </div>
-            <ChevronDown className={`w-4 h-4 text-[#f0eeeb]/40 transition-transform duration-300 ${showInsights ? 'rotate-180' : ''}`} />
-          </button>
-          {showInsights && (
-            <div className="px-4 pb-4 space-y-3 border-t border-white/[0.04]">
-              <p className="text-xs text-[#f0eeeb]/60 leading-relaxed pt-3">
-                {language === 'zh' ? insight.whyThisRecipe : insight.whyThisRecipeEn}
-              </p>
-
-              <div>
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                  <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider">
-                    {language === 'zh' ? '關鍵技巧' : 'Key Techniques'}
-                  </span>
-                </div>
-                <ul className="space-y-1">
-                  {(language === 'zh' ? insight.keyTechniques : insight.keyTechniquesEn).map((item, i) => (
-                    <li key={i} className="text-xs text-[#f0eeeb]/50 flex items-start gap-2">
-                      <span className="text-emerald-400 mt-0.5 shrink-0">•</span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
+        {/* Why This Recipe — Expandable with Smooth Motion */}
+        <motion.div variants={staggerItem} className="bezel-card mb-4">
+          <div className="overflow-hidden">
+            <button
+              onClick={() => setShowInsights(!showInsights)}
+              className="w-full p-4 flex items-center justify-between text-left"
+            >
+              <div className="flex items-center gap-2">
+                <Lightbulb className="w-4 h-4 text-amber-400" />
+                <span className="text-xs font-bold text-amber-400">{language === 'zh' ? '為什麼選這道食譜' : 'Why This Recipe'}</span>
               </div>
+              <ChevronDown className={`w-4 h-4 text-[#f0eeeb]/45 transition-transform duration-300 ${showInsights ? 'rotate-180' : ''}`} />
+            </button>
+            <AnimatePresence initial={false}>
+              {showInsights && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+                  className="overflow-hidden"
+                >
+                  <div className="px-4 pb-4 space-y-3 border-t border-white/[0.04]">
+                    <p className="text-xs text-[#f0eeeb]/65 leading-relaxed pt-3">
+                      {language === 'zh' ? insight.whyThisRecipe : insight.whyThisRecipeEn}
+                    </p>
 
-              <div>
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <AlertCircle className="w-3 h-3 text-rose-400" />
-                  <span className="text-[10px] font-mono font-bold text-rose-400 uppercase tracking-wider">
-                    {language === 'zh' ? '常見失誤' : 'Common Mistakes'}
-                  </span>
-                </div>
-                <ul className="space-y-1">
-                  {(language === 'zh' ? insight.commonMistakes : insight.commonMistakesEn).map((item, i) => (
-                    <li key={i} className="text-xs text-[#f0eeeb]/50 flex items-start gap-2">
-                      <span className="text-rose-400 mt-0.5 shrink-0">•</span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          )}
-        </div>
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                        <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider">
+                          {language === 'zh' ? '關鍵技巧' : 'Key Techniques'}
+                        </span>
+                      </div>
+                      <ul className="space-y-1">
+                        {(language === 'zh' ? insight.keyTechniques : insight.keyTechniquesEn).map((item, i) => (
+                          <li key={i} className="text-xs text-[#f0eeeb]/55 flex items-start gap-2">
+                            <span className="text-emerald-400 mt-0.5 shrink-0">•</span>
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <AlertCircle className="w-3 h-3 text-rose-400" />
+                        <span className="text-[10px] font-mono font-bold text-rose-400 uppercase tracking-wider">
+                          {language === 'zh' ? '常見失誤' : 'Common Mistakes'}
+                        </span>
+                      </div>
+                      <ul className="space-y-1">
+                        {(language === 'zh' ? insight.commonMistakes : insight.commonMistakesEn).map((item, i) => (
+                          <li key={i} className="text-xs text-[#f0eeeb]/55 flex items-start gap-2">
+                            <span className="text-rose-400 mt-0.5 shrink-0">•</span>
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </motion.div>
 
         {/* Action Buttons */}
         <div className="space-y-2.5 mb-4">
@@ -363,6 +407,6 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({
           </span>
         </button>
       </div>
-    </div>
+    </motion.div>
   );
 };

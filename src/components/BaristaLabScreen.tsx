@@ -4,10 +4,12 @@ import {
   RotateCcw, HelpCircle, Thermometer, Activity,
   ArrowRight, BookOpen,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { ArtOfPouringCard } from './ArtOfPouringCard';
 import { BrewingTipCard } from './BrewingTipCard';
 import { ScreenHeader } from './ScreenHeader';
 import { useLanguage } from '../utils/i18n';
+import { SPRING_SNAPPY, tabContentVariants } from '../utils/motion';
 
 interface BaristaLabScreenProps {
   onBack: () => void;
@@ -93,7 +95,7 @@ export const BaristaLabScreen: React.FC<BaristaLabScreenProps> = ({
           }
         />
 
-        {/* Tab Bar — Double-Bezel */}
+        {/* Tab Bar — Double-Bezel with Spring Sliding Pill */}
         <div className="bezel-outer mb-4">
           <div className="flex gap-1 p-1 overflow-x-auto scrollbar-none">
             {TABS.map(tab => {
@@ -103,25 +105,39 @@ export const BaristaLabScreen: React.FC<BaristaLabScreenProps> = ({
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-3 py-2.5 rounded-xl transition-all duration-500 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 text-xs font-bold font-mono ${
+                  className={`relative px-3 py-2.5 rounded-xl transition-colors duration-200 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 text-xs font-bold font-mono ${
                     isSelected
-                      ? 'bg-amber-500 text-[#0a0a08]'
-                      : 'text-[#f0eeeb]/35 hover:text-[#f0eeeb]/60 hover:bg-white/[0.03]'
+                      ? 'text-[#0a0a08]'
+                      : 'text-[#f0eeeb]/40 hover:text-[#f0eeeb]/75 hover:bg-white/[0.03]'
                   }`}
-                  style={{ transitionTimingFunction: 'var(--ease-spring)' }}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{language === 'zh' ? tab.labelZh : tab.labelEn}</span>
+                  {isSelected && (
+                    <motion.div
+                      layoutId="lab-tab-pill"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 shadow-[0_2px_10px_rgba(245,158,11,0.3)]"
+                    />
+                  )}
+                  <Icon className="w-3.5 h-3.5 relative z-10" />
+                  <span className="relative z-10">{language === 'zh' ? tab.labelZh : tab.labelEn}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
+        <AnimatePresence mode="wait">
         {/* TAB 1: TDS & EY */}
         {activeTab === 'tds' && (
-          <div className="space-y-4 animate-fade-slide-up">
-            {/* EY Result — Double-Bezel */}
+          <motion.div
+            key="lab-tds"
+            variants={tabContentVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="space-y-4"
+          >
+            {/* EY Result — Double-Bezel with Live SCA Extraction Spectrum Bar */}
             <div className="bezel-card">
               <div className="p-4 space-y-3">
                 <div className="flex items-center justify-between">
@@ -130,7 +146,7 @@ export const BaristaLabScreen: React.FC<BaristaLabScreenProps> = ({
                     {eyStatus === 'ideal' ? 'GOLDEN CUP' : eyStatus === 'under' ? 'UNDER' : 'OVER'}
                   </span>
                 </div>
-                <div className="flex items-baseline justify-between">
+                <div className="flex items-baseline justify-between tabular-nums">
                   <div className="text-4xl font-black font-mono text-white tracking-tight">
                     {eyPercentage.toFixed(2)}<span className="text-xl text-amber-400 font-bold ml-1">%</span>
                   </div>
@@ -139,12 +155,36 @@ export const BaristaLabScreen: React.FC<BaristaLabScreenProps> = ({
                     <div className="text-sm font-bold font-mono text-[#f0eeeb]/80">1 : {(beverageWeight / (dose || 1)).toFixed(1)}</div>
                   </div>
                 </div>
+
+                {/* Live SCA Golden Cup Extraction Gauge (14%–26%, ideal 18%–22%) */}
+                <div className="space-y-1 pt-0.5">
+                  <div className="relative h-2.5 rounded-full bg-black/50 border border-white/[0.06] overflow-hidden">
+                    {/* Under zone 14-18 (0% to 33.3%) */}
+                    <div className="absolute inset-y-0 left-0 w-1/3 bg-amber-500/20" />
+                    {/* Ideal Golden Cup zone 18-22 (33.3% to 66.6%) */}
+                    <div className="absolute inset-y-0 left-1/3 w-1/3 bg-emerald-500/30 border-x border-emerald-400/40" />
+                    {/* Over zone 22-26 (66.6% to 100%) */}
+                    <div className="absolute inset-y-0 right-0 w-1/3 bg-rose-500/20" />
+                    {/* Animated live needle */}
+                    <motion.div
+                      animate={{ left: `${Math.max(2, Math.min(98, ((eyPercentage - 14) / 12) * 100))}%` }}
+                      transition={SPRING_SNAPPY}
+                      className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)] ring-2 ring-[#0a0a08]"
+                    />
+                  </div>
+                  <div className="flex justify-between text-[9px] font-mono text-[#f0eeeb]/40 tabular-nums px-0.5">
+                    <span>14%</span>
+                    <span className="text-emerald-400/80 font-bold">18% — 22% SCA</span>
+                    <span>26%</span>
+                  </div>
+                </div>
+
                 <div className={`p-3 rounded-2xl border text-xs leading-relaxed ${eyColor}`}>
                   <div className="font-bold flex items-center gap-1.5 mb-1">
                     <Activity className="w-3.5 h-3.5" />
                     <span>{language === 'zh' ? '萃取狀態評估' : 'Extraction Evaluation'}</span>
                   </div>
-                  <p className="text-[#f0eeeb]/70">{language === 'zh' ? eyDiagnosisZh : eyDiagnosisEn}</p>
+                  <p className="text-[#f0eeeb]/75">{language === 'zh' ? eyDiagnosisZh : eyDiagnosisEn}</p>
                 </div>
               </div>
             </div>
@@ -197,12 +237,19 @@ export const BaristaLabScreen: React.FC<BaristaLabScreenProps> = ({
                   : 'Extraction Yield (%) = [ Beverage Weight (g) × TDS (%) ] ÷ Coffee Dose (g). SCA recommends 18%–22% EY with TDS 1.20%–1.45% for optimal sweetness.'}
               </p>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* TAB 2: Pour Art */}
         {activeTab === 'pour' && (
-          <div className="space-y-4 animate-fade-slide-up">
+          <motion.div
+            key="lab-pour"
+            variants={tabContentVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="space-y-4"
+          >
             <ArtOfPouringCard />
             <div className="bezel-card">
               <div className="p-4 space-y-3">
@@ -229,12 +276,19 @@ export const BaristaLabScreen: React.FC<BaristaLabScreenProps> = ({
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* TAB 3: Water & Temp */}
         {activeTab === 'water' && (
-          <div className="space-y-4 animate-fade-slide-up">
+          <motion.div
+            key="lab-water"
+            variants={tabContentVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="space-y-4"
+          >
             {/* Kettle Heat Loss — Double-Bezel */}
             <div className="bezel-card">
               <div className="p-4 space-y-3.5">
@@ -318,12 +372,19 @@ export const BaristaLabScreen: React.FC<BaristaLabScreenProps> = ({
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* TAB 4: Grind Tuning */}
         {activeTab === 'grind' && (
-          <div className="space-y-4 animate-fade-slide-up">
+          <motion.div
+            key="lab-grind"
+            variants={tabContentVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="space-y-4"
+          >
             <div className="bezel-card">
               <div className="p-4 space-y-3">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400 font-mono">
@@ -380,12 +441,19 @@ export const BaristaLabScreen: React.FC<BaristaLabScreenProps> = ({
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* TAB 5: Wisdom */}
         {activeTab === 'tips' && (
-          <div className="space-y-4 animate-fade-slide-up">
+          <motion.div
+            key="lab-tips"
+            variants={tabContentVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="space-y-4"
+          >
             <BrewingTipCard />
             <div className="bezel-card">
               <div className="p-4 space-y-2.5 text-xs">
@@ -406,8 +474,9 @@ export const BaristaLabScreen: React.FC<BaristaLabScreenProps> = ({
                 </ul>
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
 
       {/* CTA */}

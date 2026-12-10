@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, ChevronRight, ChevronLeft, Droplets } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { ASSETS } from '../assets';
 import { useLanguage } from '../utils/i18n';
+import { SPRING_SNAPPY, EASE_OUT_EXPO } from '../utils/motion';
 
 interface PourTechnique {
   id: string;
@@ -98,8 +100,9 @@ export const ArtOfPouringCard: React.FC = () => {
     <div
       onMouseEnter={() => setIsAutoPlaying(false)}
       onMouseLeave={() => setIsAutoPlaying(true)}
-      className="p-4 rounded-3xl bg-[#12141a] border border-white/[0.08] shadow-xl space-y-3 relative overflow-hidden group select-none"
+      className="bezel-card select-none"
     >
+      <div className="p-4 space-y-3 relative overflow-hidden group">
       {/* Top Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400 font-mono">
@@ -116,24 +119,37 @@ export const ArtOfPouringCard: React.FC = () => {
                 setIsAutoPlaying(false);
                 setCurrentIndex(idx);
               }}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                idx === currentIndex ? 'w-5 bg-amber-400' : 'w-1.5 bg-white/20 hover:bg-white/40'
-              }`}
               aria-label={`Slide ${idx + 1}`}
-            />
+              className="py-1"
+            >
+              <motion.div
+                layout
+                transition={SPRING_SNAPPY}
+                className={`h-1.5 rounded-full ${
+                  idx === currentIndex ? 'w-5 bg-amber-400' : 'w-1.5 bg-white/20 hover:bg-white/40'
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>
 
-      {/* Main Image Frame with Ambient Backdrop */}
+      {/* Main Image Frame with AnimatePresence */}
       <div className="relative rounded-2xl overflow-hidden aspect-[16/9] border border-white/[0.06] bg-black group/image">
-        <img
-          src={current.image}
-          alt={language === 'zh' ? current.nameZh : current.nameEn}
-          referrerPolicy="no-referrer"
-          loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-700 group-hover/image:scale-105"
-        />
+        <AnimatePresence mode="wait">
+          <motion.img
+            key={current.id}
+            src={current.image}
+            alt={language === 'zh' ? current.nameZh : current.nameEn}
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            initial={{ opacity: 0, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
+            className="w-full h-full object-cover"
+          />
+        </AnimatePresence>
 
         {/* Cinematic Gradient Overlays */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
@@ -145,48 +161,64 @@ export const ArtOfPouringCard: React.FC = () => {
         </div>
 
         {/* Arrow Navigation Controls on Image */}
-        <button
+        <motion.button
+          whileTap={{ scale: 0.88 }}
+          transition={SPRING_SNAPPY}
           onClick={handlePrev}
-          className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/50 backdrop-blur-sm border border-white/10 text-white/80 hover:text-white flex items-center justify-center opacity-75 group-hover/image:opacity-100 transition-opacity"
+          aria-label="Previous technique"
+          className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/55 backdrop-blur-sm border border-white/10 text-white/80 hover:text-white flex items-center justify-center opacity-80 group-hover/image:opacity-100 transition-opacity"
         >
           <ChevronLeft className="w-4 h-4" />
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
+          whileTap={{ scale: 0.88 }}
+          transition={SPRING_SNAPPY}
           onClick={handleNext}
-          className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/50 backdrop-blur-sm border border-white/10 text-white/80 hover:text-white flex items-center justify-center opacity-75 group-hover/image:opacity-100 transition-opacity"
+          aria-label="Next technique"
+          className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/55 backdrop-blur-sm border border-white/10 text-white/80 hover:text-white flex items-center justify-center opacity-80 group-hover/image:opacity-100 transition-opacity"
         >
           <ChevronRight className="w-4 h-4" />
-        </button>
+        </motion.button>
 
         {/* Bottom Floating Title on Image */}
         <div className="absolute bottom-2.5 left-3 right-3 pointer-events-none">
           <div className="text-[10px] font-mono text-amber-400/90 tracking-wider">
             {current.enSub}
           </div>
-          <h3 className="text-base font-extrabold text-white tracking-tight">
+          <h3 className="text-base font-extrabold text-white tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
             {language === 'zh' ? current.nameZh : current.nameEn}
           </h3>
         </div>
       </div>
 
       {/* Description & Barista Extraction Specs */}
-      <div className="space-y-2 text-xs">
-        <p className="text-slate-300 leading-relaxed font-medium">
-          {language === 'zh' ? current.descriptionZh : current.descriptionEn}
-        </p>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={current.id}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
+          className="space-y-2 text-xs"
+        >
+          <p className="text-[#f0eeeb]/75 leading-relaxed font-medium">
+            {language === 'zh' ? current.descriptionZh : current.descriptionEn}
+          </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-white/[0.06] text-[11px] font-mono">
-          <div className="flex items-center gap-1.5 text-slate-400 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/[0.05]">
-            <span className="text-amber-400 font-bold">{language === 'zh' ? '流速建議:' : 'Flow Rate:'}</span>
-            <span className="text-slate-200">{language === 'zh' ? current.flowRateZh : current.flowRateEn}</span>
-          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-white/[0.06] text-[11px] font-mono">
+            <div className="flex items-center gap-1.5 text-[#f0eeeb]/50 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/[0.05]">
+              <span className="text-amber-400 font-bold">{language === 'zh' ? '流速建議:' : 'Flow Rate:'}</span>
+              <span className="text-[#f0eeeb]/85">{language === 'zh' ? current.flowRateZh : current.flowRateEn}</span>
+            </div>
 
-          <div className="flex items-center gap-1.5 text-slate-400 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/[0.05]">
-            <span className="text-amber-400 font-bold">{language === 'zh' ? '最適豆種:' : 'Best For:'}</span>
-            <span className="text-slate-200 truncate">{language === 'zh' ? current.idealForZh : current.idealForEn}</span>
+            <div className="flex items-center gap-1.5 text-[#f0eeeb]/50 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/[0.05]">
+              <span className="text-amber-400 font-bold">{language === 'zh' ? '最適豆種:' : 'Best For:'}</span>
+              <span className="text-[#f0eeeb]/85 truncate">{language === 'zh' ? current.idealForZh : current.idealForEn}</span>
+            </div>
           </div>
-        </div>
+        </motion.div>
+      </AnimatePresence>
       </div>
     </div>
   );

@@ -18,6 +18,8 @@ import { BeanInfo } from '../types';
 import { ASSETS } from '../assets';
 import { useLanguage } from '../utils/i18n';
 import { ScreenHeader } from './ScreenHeader';
+import { motion, AnimatePresence } from 'motion/react';
+import { SPRING_SNAPPY, tabContentVariants } from '../utils/motion';
 
 interface BeanCellarScreenProps {
   activeBean: BeanInfo | null;
@@ -280,39 +282,59 @@ export const BeanCellarScreen: React.FC<BeanCellarScreenProps> = ({
           }
         />
 
-        {/* Tab Switcher — Double-Bezel */}
+        {/* Tab Switcher — Double-Bezel with Spring Pill */}
         <div className="bezel-outer mb-4">
           <div className="grid grid-cols-2 gap-1 p-1">
             <button
               onClick={() => setActiveTab('inventory')}
-              className={`py-2.5 rounded-xl transition-all duration-500 flex items-center justify-center gap-1.5 text-xs font-bold font-mono ${
+              className={`relative py-2.5 rounded-xl transition-colors duration-200 flex items-center justify-center gap-1.5 text-xs font-bold font-mono ${
                 activeTab === 'inventory'
-                  ? 'bg-amber-500 text-[#0a0a08]'
-                  : 'text-[#f0eeeb]/35 hover:text-[#f0eeeb]/60'
+                  ? 'text-[#0a0a08]'
+                  : 'text-[#f0eeeb]/40 hover:text-[#f0eeeb]/70'
               }`}
-              style={{ transitionTimingFunction: 'var(--ease-spring)' }}
             >
-              <Layers className="w-3.5 h-3.5" />
-              <span>{language === 'zh' ? `豆窖 (${allBeans.length})` : `Cellar (${allBeans.length})`}</span>
+              {activeTab === 'inventory' && (
+                <motion.div
+                  layoutId="cellar-tab-pill"
+                  transition={SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 shadow-[0_2px_10px_rgba(245,158,11,0.3)]"
+                />
+              )}
+              <Layers className="w-3.5 h-3.5 relative z-10" />
+              <span className="relative z-10">{language === 'zh' ? `豆窖 (${allBeans.length})` : `Cellar (${allBeans.length})`}</span>
             </button>
             <button
               onClick={handleOpenAddBean}
-              className={`py-2.5 rounded-xl transition-all duration-500 flex items-center justify-center gap-1.5 text-xs font-bold font-mono ${
+              className={`relative py-2.5 rounded-xl transition-colors duration-200 flex items-center justify-center gap-1.5 text-xs font-bold font-mono ${
                 activeTab === 'edit'
-                  ? 'bg-amber-500 text-[#0a0a08]'
-                  : 'text-[#f0eeeb]/35 hover:text-[#f0eeeb]/60'
+                  ? 'text-[#0a0a08]'
+                  : 'text-[#f0eeeb]/40 hover:text-[#f0eeeb]/70'
               }`}
-              style={{ transitionTimingFunction: 'var(--ease-spring)' }}
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{editingBeanId ? (language === 'zh' ? '編輯' : 'Edit') : (language === 'zh' ? '新增' : 'Add')}</span>
+              {activeTab === 'edit' && (
+                <motion.div
+                  layoutId="cellar-tab-pill"
+                  transition={SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 shadow-[0_2px_10px_rgba(245,158,11,0.3)]"
+                />
+              )}
+              <Plus className="w-3.5 h-3.5 relative z-10" />
+              <span className="relative z-10">{editingBeanId ? (language === 'zh' ? '編輯' : 'Edit') : (language === 'zh' ? '新增' : 'Add')}</span>
             </button>
           </div>
         </div>
 
+        <AnimatePresence mode="wait">
         {/* TAB 1: INVENTORY */}
         {activeTab === 'inventory' && (
-          <div className="space-y-4">
+          <motion.div
+            key="cellar-inventory"
+            variants={tabContentVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="space-y-4"
+          >
             {/* Active Bean Banner */}
             {activeBean && (
               <div className="p-4 rounded-[calc(1.5rem+4px)] bg-gradient-to-r from-amber-500/15 via-[#141311] to-amber-500/8 border border-amber-500/30 space-y-2"
@@ -472,12 +494,19 @@ export const BeanCellarScreen: React.FC<BeanCellarScreenProps> = ({
                 })
               )}
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* TAB 2: ADD / EDIT FORM */}
         {activeTab === 'edit' && (
-          <div className="space-y-3">
+          <motion.div
+            key="cellar-edit"
+            variants={tabContentVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="space-y-3"
+          >
             <div className="bezel-card">
               <div className="p-4 space-y-3">
                 <div className="space-y-1">
@@ -584,8 +613,9 @@ export const BeanCellarScreen: React.FC<BeanCellarScreenProps> = ({
                 <span className="btn-icon-nest"><ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" /></span>
               </button>
             </div>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
 
       {/* Flavor Wheel Modal */}

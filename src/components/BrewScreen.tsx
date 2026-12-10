@@ -9,6 +9,7 @@ import { saveBrewProgress, getBrewProgress, clearBrewProgress, BrewProgress } fr
 import { BrewFlowChart } from './BrewFlowChart';
 import { IllustratedDripper } from './IllustratedDripper';
 import { useLanguage } from '../utils/i18n';
+import { SPRING_SNAPPY, EASE_OUT_EXPO } from '../utils/motion';
 
 interface BrewScreenProps {
   recipe: Recipe;
@@ -332,13 +333,13 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
           </button>
 
           <div className="text-center">
-            <h2 className="text-sm font-extrabold text-slate-200 tracking-tight flex items-center gap-1.5 justify-center">
-              <span className={`w-2 h-2 rounded-full ${isRunning ? 'bg-amber-400 animate-pulse' : 'bg-amber-400 ring-4 ring-amber-400/30'}`} />
+            <h2 className="text-sm font-extrabold text-[#f0eeeb] tracking-tight flex items-center gap-1.5 justify-center" style={{ fontFamily: 'var(--font-display)' }}>
+              <span className={`w-2 h-2 rounded-full ${isRunning ? 'bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(251,191,36,0.7)]' : 'bg-amber-400 ring-4 ring-amber-400/30'}`} />
               <span>{language === 'zh' ? recipe.name : (recipe.nameEn || recipe.name)}</span>
             </h2>
             <div className="text-[10px] font-mono tracking-wider font-semibold">
               {isRunning ? (
-                <span className="text-slate-400">
+                <span className="text-[#f0eeeb]/45">
                   {recipe.method} · {recipe.temp}°C
                 </span>
               ) : (
@@ -350,15 +351,16 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
             </div>
           </div>
 
-          <button
+          <motion.button
+            whileTap={{ scale: 0.88 }}
+            transition={SPRING_SNAPPY}
             onClick={() => setSoundEnabled(s => !s)}
-            className="w-9 h-9 rounded-full bg-white/[0.03] border border-white/[0.06] flex items-center justify-center text-[#f0eeeb]/40 hover:text-white active:scale-90 transition-all duration-500"
-            style={{ transitionTimingFunction: 'var(--ease-spring)' }}
+            className="w-9 h-9 rounded-full bg-white/[0.04] border border-white/[0.07] flex items-center justify-center text-[#f0eeeb]/50 hover:text-white transition-colors duration-200"
             title={soundEnabled ? t('brew.soundOn') : t('brew.soundMuted')}
             aria-label={soundEnabled ? t('brew.soundOn') : t('brew.soundMuted')}
           >
-            {soundEnabled ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4 text-slate-600" />}
-          </button>
+            {soundEnabled ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4 text-[#f0eeeb]/30" />}
+          </motion.button>
         </div>
 
         <div className="border-t border-white/[0.04] pt-2 pb-2">
@@ -398,11 +400,20 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
       <div className="flex-1 overflow-y-auto overflow-x-hidden -mx-4 px-4 pt-3 pb-2 space-y-3">
         {/* Step pill — inside scroll so it can never be covered by header */}
         <motion.div variants={stepIndicatorVariants} className="flex items-center justify-between px-1">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-mono font-bold text-amber-300">
-            <span>{t('brew.step')} {(currentStepIndex + 1).toString().padStart(2, '0')} / {scaledSteps.length.toString().padStart(2, '0')}</span>
-            <span className="text-amber-500/40">·</span>
-            <span className="text-[#f0eeeb]/90">{language === 'zh' ? currentStep.label : (currentStep.labelEn || currentStep.label)}</span>
-          </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentStepIndex}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 8 }}
+              transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-xs font-mono font-bold text-amber-300"
+            >
+              <span>{t('brew.step')} {(currentStepIndex + 1).toString().padStart(2, '0')} / {scaledSteps.length.toString().padStart(2, '0')}</span>
+              <span className="text-amber-500/40">·</span>
+              <span className="text-[#f0eeeb]/95">{language === 'zh' ? currentStep.label : (currentStep.labelEn || currentStep.label)}</span>
+            </motion.div>
+          </AnimatePresence>
           <div className="flex items-center gap-1.5 text-xs font-mono text-[#f0eeeb]/70">
             <span>{language === 'zh' ? '累計' : 'Total'}</span>
             <span className={`font-bold tabular-nums ${isRunning ? 'text-amber-400' : 'text-amber-300'}`}>{formatTime(elapsedTotalSec)}</span>
@@ -411,45 +422,45 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
         <motion.div
           variants={timerCardVariants}
           onClick={() => !isRunning && setIsRunning(true)}
-          className={`p-3 rounded-2xl transition-all duration-500 relative overflow-hidden ${
+          className={`p-3.5 rounded-2xl transition-all duration-500 relative overflow-hidden ${
             !isRunning
-              ? 'bg-gradient-to-b from-[#1c1814] to-[#12100d] border-2 border-amber-400/70 ring-4 ring-amber-500/15 cursor-pointer'
-              : 'bg-[#0f0e0c] border border-white/[0.05]'
+              ? 'bg-gradient-to-b from-[#1e1914] to-[#12100d] border-2 border-amber-400/70 ring-4 ring-amber-500/15 cursor-pointer'
+              : 'bg-gradient-to-b from-[#161411] to-[#100f0d] border border-white/[0.06]'
           }`}
-          style={{ transitionTimingFunction: 'var(--ease-spring)', boxShadow: !isRunning ? '0 4px 24px rgba(245, 158, 11, 0.12)' : '0 2px 8px rgba(0,0,0,0.3)' }}
+          style={{
+            transitionTimingFunction: 'var(--ease-spring)',
+            boxShadow: !isRunning
+              ? '0 8px 28px rgba(245, 158, 11, 0.16), inset 0 1px 0 rgba(255,248,235,0.08)'
+              : '0 6px 20px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,248,235,0.05)',
+          }}
         >
           {/* Paused Badge */}
           {!isRunning && (
-            <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-[#0a0a08] font-mono text-[10px] font-black z-20">
+            <div className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-[#0a0a08] font-mono text-[10px] font-black z-20">
               <Pause className="w-2.5 h-2.5 fill-[#0a0a08]" />
               <span>PAUSED · TAP TO RESUME</span>
             </div>
           )}
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 relative z-10">
             {/* Left: Big Timer */}
             <div className="flex-1 min-w-0">
-              <div className="text-[10px] font-mono font-medium flex items-center gap-1 mb-0.5">
+              <div className="text-[10px] font-mono font-medium flex items-center gap-1 mb-1">
                 <Clock className={`w-3 h-3 ${!isRunning ? 'text-amber-300' : 'text-amber-400'}`} />
-                <span className={!isRunning ? 'text-amber-300 font-bold' : 'text-[#f0eeeb]/40'}>
+                <span className={!isRunning ? 'text-amber-300 font-bold' : 'text-[#f0eeeb]/45'}>
                   {!isRunning ? (language === 'zh' ? '已凍結' : 'FROZEN') : isPouring ? (language === 'zh' ? '注水計時' : 'POUR TIMER') : (language === 'zh' ? '步驟計時' : 'STEP TIMER')}
                 </span>
               </div>
               <div className="flex items-baseline gap-1.5">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={formatTime(stepElapsedSec)}
-                    initial={{ opacity: 0.78, scale: 0.96 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0.78, scale: 1.02 }}
-                    transition={{ duration: 0.16, ease: "easeOut" }}
-                    className={`text-5xl sm:text-6xl font-black font-mono tracking-tighter tabular-nums leading-none ${
-                      !isRunning ? 'text-amber-300' : 'text-white'
-                    }`}
-                  >
-                    {formatTime(stepElapsedSec)}
-                  </motion.div>
-                </AnimatePresence>
+                <div
+                  className={`text-5xl sm:text-6xl font-black font-mono tracking-tighter tabular-nums leading-none transition-colors duration-300 ${
+                    !isRunning ? 'text-amber-300' : 'text-white'
+                  }`}
+                >
+                  <span>{Math.floor(stepElapsedSec / 60)}</span>
+                  <span className={`inline-block mx-0.5 ${isRunning ? 'animate-pulse text-amber-400/90' : 'text-amber-300/60'}`}>:</span>
+                  <span>{(stepElapsedSec % 60).toString().padStart(2, '0')}</span>
+                </div>
                 {!isRunning && (
                   <span className="text-[10px] font-mono font-black px-2 py-0.5 rounded bg-amber-400 text-[#0a0a08] uppercase">PAUSE</span>
                 )}
@@ -457,27 +468,33 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
             </div>
 
             {/* Right: Scale Target */}
-            <div className="text-right shrink-0 bg-amber-500/8 border border-amber-500/20 rounded-xl px-3 py-2">
-              <div className="text-[10px] text-amber-400/80 font-mono font-bold uppercase tracking-wider">{t('brew.scaleTarget')}</div>
-              <div className="text-3xl font-black font-mono text-amber-300 leading-none mt-1">
+            <div className="text-right shrink-0 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2 shadow-[inset_0_1px_0_rgba(255,248,235,0.06)]">
+              <div className="text-[10px] text-amber-400/85 font-mono font-bold uppercase tracking-wider">{t('brew.scaleTarget')}</div>
+              <div className="text-3xl font-black font-mono text-amber-300 leading-none mt-1 tabular-nums">
                 {currentTargetWeight}<span className="text-sm font-bold text-amber-400/60 ml-0.5">g</span>
               </div>
-              <div className="text-[11px] font-mono text-amber-400 font-bold mt-1">
+              <div className="text-[11px] font-mono text-amber-400 font-bold mt-1 tabular-nums">
                 +{currentWaterToAdd}g
               </div>
-              <div className="text-[9px] text-[#f0eeeb]/30 font-mono mt-0.5">{recipe.targetTimeRange}</div>
+              <div className="text-[9px] text-[#f0eeeb]/35 font-mono mt-0.5">{recipe.targetTimeRange}</div>
             </div>
           </div>
 
           {/* Inline Action Line */}
-          <div className="mt-2 pt-2 border-t border-white/[0.06] flex items-center justify-between">
+          <div className="mt-2.5 pt-2 border-t border-white/[0.06] flex items-center justify-between relative z-10">
             <span className="text-xs font-bold flex items-center gap-1.5">
               {!isRunning ? (
-                <span className="text-amber-300">⏸ {language === 'zh' ? '暫停中' : 'PAUSED'}</span>
+                <span className="text-amber-300">{language === 'zh' ? '暫停中' : 'PAUSED'}</span>
               ) : isPouring ? (
-                <span className="text-amber-400">● {language === 'zh' ? '注水' : 'POURING'} · {currentWaterToAdd}g → {currentTargetWeight}g · {formatTime(pourRemainingSec)}</span>
+                <span className="text-amber-400 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  <span>{language === 'zh' ? '注水' : 'POURING'} · {currentWaterToAdd}g → {currentTargetWeight}g · {formatTime(pourRemainingSec)}</span>
+                </span>
               ) : isWaiting ? (
-                <span className="text-sky-400">● {language === 'zh' ? '滴濾中' : 'DRAWDOWN'}</span>
+                <span className="text-sky-400 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+                  <span>{language === 'zh' ? '滴濾中' : 'DRAWDOWN'} · {formatTime(waitRemainingSec)}</span>
+                </span>
               ) : (
                 <span className="text-emerald-400">
                   ✓ {language === 'zh' ? '本段完成' : 'STEP DONE'}
@@ -485,9 +502,25 @@ export const BrewScreen: React.FC<BrewScreenProps> = ({
                 </span>
               )}
             </span>
-            <span className="text-[11px] font-mono text-[#f0eeeb]/40">
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.04] text-[#f0eeeb]/50 border border-white/[0.06]">
               {advanceMode === 'auto' ? 'AUTO' : 'MANUAL'}
             </span>
+          </div>
+
+          {/* Live bottom-edge progress bar */}
+          <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/[0.04]">
+            <div
+              className={`h-full transition-all duration-500 ease-out ${
+                !isRunning
+                  ? 'bg-amber-400/60'
+                  : isPouring
+                  ? 'bg-gradient-to-r from-amber-500 to-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.7)]'
+                  : isWaiting
+                  ? 'bg-gradient-to-r from-sky-500 to-sky-300 shadow-[0_0_8px_rgba(56,189,248,0.6)]'
+                  : 'bg-emerald-400'
+              }`}
+              style={{ width: `${Math.min(100, Math.round((stepElapsedSec / stepTotalSec) * 100))}%` }}
+            />
           </div>
         </motion.div>
 

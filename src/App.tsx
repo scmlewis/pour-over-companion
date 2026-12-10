@@ -22,10 +22,34 @@ import { HistoryScreen } from './components/HistoryScreen';
 import { BrewLogDetailModal } from './components/BrewLogDetailModal';
 import { CustomRecipeModal } from './components/CustomRecipeModal';
 import { OnboardingScreen } from './components/OnboardingScreen';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
+import { pageTransitionVariants } from './utils/motion';
+
+const VIEW_DEPTH: Record<AppView, number> = {
+  home: 0,
+  lab: 1,
+  beans: 1,
+  methods: 1,
+  history: 1,
+  'recipe-detail': 2,
+  'custom-recipe': 2,
+  prep: 3,
+  brew: 4,
+  finish: 5,
+};
 
 export default function App() {
   const [currentView, setCurrentView] = useState<AppView>('home');
+  const [navDirection, setNavDirection] = useState<number>(0);
+
+  const navigateTo = useCallback((nextView: AppView) => {
+    setCurrentView((prev) => {
+      const prevDepth = VIEW_DEPTH[prev] ?? 0;
+      const nextDepth = VIEW_DEPTH[nextView] ?? 0;
+      setNavDirection(nextDepth > prevDepth ? 1 : nextDepth < prevDepth ? -1 : 0);
+      return nextView;
+    });
+  }, []);
   const [allRecipes, setAllRecipes] = useState<Recipe[]>(defaultRecipesData as Recipe[]);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe>(defaultRecipesData[0] as Recipe);
   const [scannedBean, setScannedBean] = useState<BeanInfo | null>(null);
@@ -125,7 +149,7 @@ export default function App() {
     const recommended = allRecipes.find(r => r.id === bean.recommendedRecipeId) || allRecipes[0];
     setSelectedRecipe(recommended);
     updateBrewConfigForRecipe(recommended);
-    setCurrentView('recipe-detail');
+    navigateTo('recipe-detail');
   };
 
   const handleSaveBean = async (bean: BeanInfo) => {
@@ -148,7 +172,7 @@ export default function App() {
     const targetRecipe = allRecipes.find(r => r.id === bean.recommendedRecipeId) || allRecipes[0];
     setSelectedRecipe(targetRecipe);
     updateBrewConfigForRecipe(targetRecipe);
-    setCurrentView('recipe-detail');
+    navigateTo('recipe-detail');
   };
 
   const handleSelectRecipe = (recipe: Recipe) => {
@@ -161,7 +185,7 @@ export default function App() {
     setAppliedAdjustment(null);
     setSelectedRecipe(recipe);
     updateBrewConfigForRecipe(recipe);
-    setCurrentView('recipe-detail');
+    navigateTo('recipe-detail');
   };
 
   const handleDirectStartBrew = (recipe?: Recipe) => {
@@ -169,7 +193,7 @@ export default function App() {
     setAppliedAdjustment(null);
     setSelectedRecipe(target);
     updateBrewConfigForRecipe(target);
-    setCurrentView('prep');
+    navigateTo('prep');
   };
 
   const handleUseRecipe = (overrides?: { dose: number; ratio: string; totalWater: number }) => {
@@ -181,7 +205,7 @@ export default function App() {
         bloomSecOffset: appliedAdjustment?.bloomSecOffset ?? 0,
       });
     }
-    setCurrentView('prep');
+    navigateTo('prep');
   };
 
   const handleStartBrewing = (advanceMode: 'auto' | 'manual') => {
@@ -189,24 +213,24 @@ export default function App() {
       ...prev,
       advanceMode,
     }));
-    setCurrentView('brew');
+    navigateTo('brew');
   };
 
   const handleFinishBrew = (meta: { durationSec: number; theoreticalWater: number }) => {
     setCompletedDurationSec(meta.durationSec);
-    setCurrentView('finish');
+    navigateTo('finish');
   };
 
   const handleSavedToHistory = async (newLog: BrewLogEntry) => {
     setLogs(prev => [newLog, ...prev.filter(l => l.id !== newLog.id)]);
     setAppliedAdjustment(null);
-    setCurrentView('history');
+    navigateTo('history');
   };
 
   const handleEvaluateImmediately = async (newLog: BrewLogEntry) => {
     setLogs(prev => [newLog, ...prev.filter(l => l.id !== newLog.id)]);
     setEditingLog(newLog);
-    setCurrentView('history');
+    navigateTo('history');
   };
 
   const handleApplyAdjustment = (adjustment: AppliedAdjustment, recipeId: string) => {
@@ -236,7 +260,7 @@ export default function App() {
     updateBrewConfigForRecipe(targetRecipe, overrides);
     setAppliedAdjustment(adjustment);
     setEditingLog(null);
-    setCurrentView('recipe-detail');
+    navigateTo('recipe-detail');
   };
 
   const handleDeleteLog = async (id: string) => {
@@ -258,25 +282,40 @@ export default function App() {
       grind: log.grind,
       temp: log.temp,
     });
-    setCurrentView('prep');
+    navigateTo('prep');
   };
 
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
 
   return (
-    <div className="min-h-[100dvh] bg-[#0a0a08] text-[#f0eeeb] flex flex-col items-center font-sans">
-      {showOnboarding && (
-        <OnboardingScreen onComplete={handleOnboardingComplete} />
-      )}
+    <MotionConfig reducedMotion="user">
+    <div className="min-h-[100dvh] bg-transparent text-[#f0eeeb] flex flex-col items-center font-sans">
+      <AnimatePresence>
+        {showOnboarding && (
+          <motion.div
+            key="onboarding"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed inset-0 z-50 bg-[#0a0a08] flex justify-center overflow-y-auto"
+          >
+            <div className="w-full max-w-md mx-auto">
+              <OnboardingScreen onComplete={handleOnboardingComplete} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <main className="w-full max-w-md mx-auto px-4 flex-1 flex flex-col">
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" custom={navDirection}>
           {currentView === 'home' && (
             <motion.div
               key="home"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              custom={navDirection}
+              variants={pageTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
               onAnimationComplete={scrollToTop}
               className="flex-1 flex flex-col"
               style={{ paddingTop: 'env(safe-area-inset-top)' }}
@@ -287,10 +326,10 @@ export default function App() {
                 allRecipes={allRecipes}
                 customBeans={customBeans}
                 onSelectRecipe={handleSelectRecipe}
-                onScan={() => setCurrentView('beans')}
-                onBrowseMethods={() => setCurrentView('methods')}
-                onViewHistory={() => setCurrentView('history')}
-                onOpenLab={() => setCurrentView('lab')}
+                onScan={() => navigateTo('beans')}
+                onBrowseMethods={() => navigateTo('methods')}
+                onViewHistory={() => navigateTo('history')}
+                onOpenLab={() => navigateTo('lab')}
                 onStartBrew={handleDirectStartBrew}
                 onCreateRecipe={() => setShowCustomModal(true)}
                 onSelectBeanDirectly={handleBeanIdentified}
@@ -302,16 +341,17 @@ export default function App() {
           {currentView === 'lab' && (
             <motion.div
               key="lab"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              custom={navDirection}
+              variants={pageTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
               onAnimationComplete={scrollToTop}
               className="flex-1 flex flex-col"
             >
               <BaristaLabScreen
-                onBack={() => setCurrentView('home')}
-                onGoToRecipes={() => setCurrentView('methods')}
+                onBack={() => navigateTo('home')}
+                onGoToRecipes={() => navigateTo('methods')}
               />
             </motion.div>
           )}
@@ -319,17 +359,18 @@ export default function App() {
           {(currentView === 'beans') && (
             <motion.div
               key="beans"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              custom={navDirection}
+              variants={pageTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
               onAnimationComplete={scrollToTop}
               className="flex-1 flex flex-col"
             >
               <BeanCellarScreen
                 activeBean={scannedBean}
                 customBeans={customBeans}
-                onBack={() => setCurrentView('home')}
+                onBack={() => navigateTo('home')}
                 onSelectBean={(bean) => setScannedBean(bean)}
                 onSaveBean={handleSaveBean}
                 onDeleteBean={handleDeleteBean}
@@ -341,17 +382,18 @@ export default function App() {
           {currentView === 'methods' && (
             <motion.div
               key="methods"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              custom={navDirection}
+              variants={pageTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
               onAnimationComplete={scrollToTop}
               className="flex-1 flex flex-col"
             >
               <MethodSelector
                 recipes={allRecipes}
                 selectedRecipe={selectedRecipe}
-                onBack={() => setCurrentView('home')}
+                onBack={() => navigateTo('home')}
                 onSelectRecipe={handleSelectRecipe}
                 onContinue={handleContinueToDetail}
                 onCreateCustomRecipe={() => setShowCustomModal(true)}
@@ -362,10 +404,11 @@ export default function App() {
           {currentView === 'recipe-detail' && (
             <motion.div
               key="recipe-detail"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              custom={navDirection}
+              variants={pageTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
               onAnimationComplete={scrollToTop}
               className="flex-1 flex flex-col"
             >
@@ -380,8 +423,8 @@ export default function App() {
                 }}
                 beanInfo={scannedBean}
                 appliedAdjustment={appliedAdjustment}
-                onBack={() => setCurrentView('methods')}
-                onChooseOtherMethod={() => setCurrentView('methods')}
+                onBack={() => navigateTo('methods')}
+                onChooseOtherMethod={() => navigateTo('methods')}
                 onUseRecipe={handleUseRecipe}
               />
             </motion.div>
@@ -390,10 +433,11 @@ export default function App() {
           {currentView === 'prep' && (
             <motion.div
               key="prep"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              custom={navDirection}
+              variants={pageTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
               onAnimationComplete={scrollToTop}
               className="flex-1 flex flex-col"
             >
@@ -404,7 +448,7 @@ export default function App() {
                 totalWater={brewConfig.totalWater}
                 grind={brewConfig.grind}
                 scaledSteps={brewConfig.scaledSteps}
-                onBack={() => setCurrentView('recipe-detail')}
+                onBack={() => navigateTo('recipe-detail')}
                 onStartBrew={handleStartBrewing}
               />
             </motion.div>
@@ -413,10 +457,11 @@ export default function App() {
           {currentView === 'brew' && (
             <motion.div
               key="brew"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              custom={navDirection}
+              variants={pageTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
               onAnimationComplete={scrollToTop}
               className="flex-1 flex flex-col"
             >
@@ -429,7 +474,7 @@ export default function App() {
                 scaledSteps={brewConfig.scaledSteps}
                 advanceMode={brewConfig.advanceMode}
                 onFinishBrew={handleFinishBrew}
-                onCancelBrew={() => setCurrentView('prep')}
+                onCancelBrew={() => navigateTo('prep')}
               />
             </motion.div>
           )}
@@ -437,10 +482,11 @@ export default function App() {
           {currentView === 'finish' && (
             <motion.div
               key="finish"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              custom={navDirection}
+              variants={pageTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
               onAnimationComplete={scrollToTop}
               className="flex-1 flex flex-col"
               style={{ paddingTop: 'env(safe-area-inset-top)' }}
@@ -462,16 +508,17 @@ export default function App() {
           {currentView === 'history' && (
             <motion.div
               key="history"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              custom={navDirection}
+              variants={pageTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
               onAnimationComplete={scrollToTop}
               className="flex-1 flex flex-col"
             >
               <HistoryScreen
                 logs={logs}
-                onBack={() => setCurrentView('home')}
+                onBack={() => navigateTo('home')}
                 onSelectLogForEval={(log) => setEditingLog(log)}
                 onRefreshLogs={loadData}
                 onDeleteLog={handleDeleteLog}
@@ -483,31 +530,36 @@ export default function App() {
       </main>
 
       {/* Modals */}
-      {editingLog && (
-        <BrewLogDetailModal
-          logEntry={editingLog}
-          onClose={() => setEditingLog(null)}
-          onApplyToNextBrew={handleApplyAdjustment}
-          onSave={(updated) => {
-            setLogs(prev => prev.map(l => l.id === updated.id ? updated : l));
-            setEditingLog(null);
-          }}
-          onDelete={handleDeleteLog}
-        />
-      )}
+      <AnimatePresence>
+        {editingLog && (
+          <BrewLogDetailModal
+            key="log-detail-modal"
+            logEntry={editingLog}
+            onClose={() => setEditingLog(null)}
+            onApplyToNextBrew={handleApplyAdjustment}
+            onSave={(updated) => {
+              setLogs(prev => prev.map(l => l.id === updated.id ? updated : l));
+              setEditingLog(null);
+            }}
+            onDelete={handleDeleteLog}
+          />
+        )}
 
-      {showCustomModal && (
-        <CustomRecipeModal
-          onClose={() => setShowCustomModal(false)}
-          onSaved={(newRecipe) => {
-            setAllRecipes(prev => [newRecipe, ...prev]);
-            setSelectedRecipe(newRecipe);
-            updateBrewConfigForRecipe(newRecipe);
-            setShowCustomModal(false);
-            setCurrentView('recipe-detail');
-          }}
-        />
-      )}
+        {showCustomModal && (
+          <CustomRecipeModal
+            key="custom-recipe-modal"
+            onClose={() => setShowCustomModal(false)}
+            onSaved={(newRecipe) => {
+              setAllRecipes(prev => [newRecipe, ...prev]);
+              setSelectedRecipe(newRecipe);
+              updateBrewConfigForRecipe(newRecipe);
+              setShowCustomModal(false);
+              navigateTo('recipe-detail');
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }
